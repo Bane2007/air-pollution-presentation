@@ -1,1030 +1,352 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e11" />
-  <title>Dry Rooms, GPU heat for Gulf electrical rooms</title>
-  <meta name="description" content="AGRL130 week 5: AI-GPU liquid-loop heat keeps data-centre electrical rooms dry in the Gulf. Nambiar, Jamsandekar, Tiju." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='14' fill='%230b0e11'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%23e8774a' stroke-width='9'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js"></script>
-  <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.169.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/" } }</script>
-  <style>
-    :root {
-      --bg: #0b0e11; --surface: #11161b; --surface-2: #161c22;
-      --line: rgba(230, 236, 242, 0.09); --line-2: rgba(230, 236, 242, 0.16);
-      --text: #e6e9ec; --muted: #96a1ab; --dim: #66717c; --steel: #b6c3cf;
-      --heat: #e8774a; --heat-soft: rgba(232, 119, 74, 0.14);
-      --r: 4px; --gut: clamp(16px, 4vw, 56px); --max: 1320px;
-      --mono: "Geist Mono", ui-monospace, monospace; --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    * { box-sizing: border-box; }
-    html { background: var(--bg); color: var(--text); font-family: Geist, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-    body { margin: 0; background: var(--bg); }
-    a { color: inherit; }
-    ::selection { background: var(--heat); color: var(--bg); }
-    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gut); }
-    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-    h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.035em; }
-    h2 { font-size: clamp(30px, 3.6vw, 50px); line-height: 1.08; max-width: 22ch; padding-bottom: 4px; }
-    h1 i, h2 i { font-style: italic; font-weight: 300; color: var(--heat); padding-right: 0.06em; }
-    p { margin: 0; }
-    .lead { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.5; color: var(--muted); max-width: 46ch; margin-top: 16px; }
-    .body { font-size: 14.5px; line-height: 1.55; color: var(--muted); max-width: 52ch; }
-    .body b { color: var(--text); font-weight: 500; }
-    .cap { font-size: 12px; line-height: 1.5; color: var(--dim); max-width: 80ch; }
-    sup.r { font-family: var(--mono); color: var(--dim); font-size: 9.5px; cursor: help; margin-left: 2px; letter-spacing: 0; }
-    sup.r:hover { color: var(--heat); }
-    section { position: relative; }
-    html { scroll-snap-type: y mandatory; }
-    .step, .sec { scroll-snap-align: start; }
-    .sec { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 84px 0 56px; }
-    .sec > .wrap { width: 100%; }
-    .deck { position: fixed; z-index: 32; right: var(--gut); bottom: 18px; flex-direction: row-reverse; display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
-    .deck b { color: var(--text); font-weight: 500; }
-    .deck button { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r); color: var(--muted); transition: color .2s, border-color .2s; }
-    .deck button:hover { color: var(--text); border-color: var(--steel); }
-    .deck button:focus-visible { outline: 2px solid var(--heat); }
-    .deck .keys { margin-left: 4px; }
-
-    /* nav */
-    .nav { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center; }
-    .nav::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,17,0.92), rgba(11,14,17,0)); pointer-events: none; }
-    .nav .wrap { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; max-width: none; }
-    .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; font-size: 15px; }
-    .mark svg { width: 22px; height: 22px; }
-    .links { display: flex; gap: 2px; }
-    .links a { text-decoration: none; color: var(--muted); font-size: 13px; padding: 8px 11px; border-radius: var(--r); transition: color .2s, background .2s; }
-    .links a:hover, .links a.on { color: var(--text); }
-    .links a.on { background: rgba(255,255,255,0.05); }
-    .btn { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: var(--r); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: transform .15s var(--ease), background .2s, border-color .2s; border: 1px solid transparent; cursor: pointer; font-family: inherit; }
-    .btn:active { transform: translateY(1px) scale(0.99); }
-    .btn.pri { background: var(--heat); color: #170b05; }
-    .btn.pri:hover { background: #f0875c; }
-    .btn.ghost { border-color: var(--line-2); color: var(--text); background: rgba(11,14,17,0.4); }
-    .btn.ghost:hover { border-color: var(--steel); }
-    .btn.sm { height: 34px; font-size: 13px; padding: 0 12px; }
-    :focus-visible { outline: 2px solid var(--heat); outline-offset: 2px; }
-
-    /* story */
-    .stick { position: sticky; top: 0; height: 100dvh; overflow: hidden; }
-    #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .stick::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(90deg, rgba(11,14,17,0.9) 0%, rgba(11,14,17,0.5) 30%, rgba(11,14,17,0) 55%), linear-gradient(0deg, var(--bg) 0%, rgba(11,14,17,0) 16%); }
-    .labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-    .lab { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 11px; color: var(--text); white-space: nowrap; opacity: 0; transition: opacity .5s var(--ease); padding-bottom: 14px; }
-    .lab::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 11px; background: var(--steel); opacity: 0.6; }
-    .lab.on { opacity: 1; }
-    .lab.hot { color: var(--heat); }
-    .lab.hot::after { background: var(--heat); }
-    .steps { position: relative; z-index: 3; margin-top: -100dvh; pointer-events: none; }
-    .step { min-height: 100dvh; display: flex; align-items: center; }
-    .step .wrap { width: 100%; }
-    .step .txt { max-width: 460px; pointer-events: auto; }
-    .step h3 { font-size: clamp(30px, 3.2vw, 46px); line-height: 1.04; }
-    .step .body { margin-top: 14px; color: #b3bdc6; font-size: 16px; }
-    .step .k { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-bottom: 14px; display: block; }
-    .hero h1 { font-size: clamp(38px, 4.6vw, 70px); line-height: 1.04; max-width: 13ch; padding-bottom: 4px; }
-    .hero .lead { color: #b3bdc6; max-width: 34ch; }
-    .hero .txt { max-width: 700px; }
-    .hero .ctas { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
-    .progress { position: absolute; z-index: 4; right: var(--gut); top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
-    .progress button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; justify-content: flex-end; font-family: var(--mono); font-size: 11px; color: var(--dim); transition: color .3s; }
-    .progress button span { opacity: 0; transform: translateX(6px); transition: all .35s var(--ease); }
-    .progress button::after { content: ""; width: 18px; height: 1px; background: currentColor; transition: width .35s var(--ease); }
-    .progress button.on { color: var(--heat); }
-    .progress button.on::after { width: 36px; }
-    .progress button:hover span, .progress button.on span { opacity: 1; transform: none; }
-    .progress button:focus-visible { outline: 2px solid var(--heat); }
-    .schem { position: absolute; z-index: 4; left: var(--gut); bottom: 18px; margin: 0; font-family: var(--mono); font-size: 11px; color: var(--dim); }
-    .nogl { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 13px; }
-
-    /* problem */
-    .prob { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 4vw, 64px); align-items: start; margin-top: 36px; }
-    .huge { font-family: var(--mono); font-weight: 500; font-size: clamp(64px, 7.5vw, 112px); line-height: 0.9; letter-spacing: -0.06em; }
-    .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); padding: 2px; margin-top: 24px; }
-    .seg button { all: unset; cursor: pointer; font-size: 13px; padding: 6px 12px; border-radius: 3px; color: var(--muted); }
-    .seg button.on { background: var(--surface-2); color: var(--text); }
-    .seg button:focus-visible { outline: 2px solid var(--heat); }
-    .psy { position: relative; width: 100%; aspect-ratio: 760 / 470; max-height: 58dvh; }
-    .psy canvas, .psy svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .key { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--dim); margin-top: 12px; }
-    .key span { display: inline-flex; align-items: center; gap: 7px; }
-    .key i { width: 14px; height: 8px; display: inline-block; border-radius: 1px; }
-    .facts3 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 3vw, 48px); margin-top: 44px; }
-    .fact { border-top: 1px solid var(--line-2); padding-top: 18px; }
-    .fact .v, .strip .v { font-family: var(--mono); font-size: clamp(30px, 2.8vw, 42px); letter-spacing: -0.045em; line-height: 1; }
-    .fact .v small, .strip .v small { font-size: 0.45em; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
-    .fact .body, .strip .body { margin-top: 10px; font-size: 13.5px; }
-
-    .cost { margin-top: 22px; border-top: 1px solid var(--line-2); }
-    .cost > div { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
-    .cost .v { font-family: var(--mono); font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -0.04em; color: var(--heat); }
-    .cost .d { font-size: 13px; color: var(--muted); }
-    /* evidence */
-    .ev { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 3.5vw, 56px); margin-top: 36px; }
-    .fig .t { font-size: 14px; font-weight: 500; margin-bottom: 14px; }
-    .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); margin-top: 40px; }
-    .strip > div { padding: 24px 22px 24px 0; }
-    .strip > div + div { padding-left: 22px; border-left: 1px solid var(--line); }
-
-    /* prior art */
-    .tlwrap { margin-top: 40px; }
-    .gap { margin-top: 48px; padding-top: 40px; border-top: 1px solid var(--line-2); }
-    .gap p { font-size: clamp(26px, 3vw, 42px); line-height: 1.2; letter-spacing: -0.03em; max-width: 28ch; }
-    .gap b { color: var(--heat); font-weight: 500; }
-
-    /* market */
-    .mkt { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 88px); margin-top: 40px; align-items: start; }
-    .figs > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 20px; padding: 22px 0; border-top: 1px solid var(--line); }
-    .figs > div:first-child { border-top-color: var(--line-2); }
-    .figs .v { font-family: var(--mono); font-size: clamp(42px, 5vw, 76px); letter-spacing: -0.05em; line-height: 0.95; font-weight: 500; }
-    .figs .v small { font-size: 0.3em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
-    .figs .v .ar { color: var(--dim); font-weight: 300; margin: 0 0.1em; }
-    .figs .d { font-size: 16px; color: var(--muted); line-height: 1.45; max-width: 24ch; text-align: right; }
-    .why { display: grid; gap: 30px; counter-reset: y; padding-top: 22px; }
-    .why > div { display: grid; grid-template-columns: 34px 1fr; }
-    .why > div::before { counter-increment: y; content: counter(y); font-family: var(--mono); font-size: 12px; color: var(--heat); padding-top: 5px; }
-    .why h4 { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
-
-    .bought { display: grid; align-content: start; }
-    .bought > div { padding: 22px 0; border-top: 1px solid var(--line); }
-    .bought > div:first-child { border-top-color: var(--line-2); }
-    .bought .v { font-family: var(--mono); font-size: clamp(24px, 2.4vw, 34px); letter-spacing: -0.03em; }
-    .bought .d { margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
-    /* value */
-    .val-t { margin-top: 28px; border-top: 1px solid var(--line-2); }
-    .val-t .row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr) 64px; gap: clamp(16px, 2.4vw, 36px); align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
-    .val-t .hd { padding: 12px 0; font-family: var(--mono); font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
-    .val-t .who { font-size: clamp(18px, 1.6vw, 22px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
-    .val-t .who small { display: block; font-size: 12px; color: var(--dim); font-family: var(--mono); letter-spacing: 0; margin-top: 4px; font-weight: 400; }
-    .val-t .g, .val-t .l { font-size: clamp(19px, 1.6vw, 24px); letter-spacing: -0.02em; line-height: 1.45; color: var(--muted); }
-    .val-t .g b { color: var(--text); font-weight: 500; }
-    .val-t .l b { color: var(--steel); font-weight: 500; }
-    .val-t .net { font-family: var(--mono); font-size: 22px; text-align: right; color: var(--dim); }
-    .val-t .net.up { color: var(--heat); }
-    .val-t .net.dn { color: var(--steel); }
-    .val-t.ps .row { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); padding: 22px 0; }
-    .val-t.ps .who { font-family: var(--mono); font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 400; }
-    .val-t.ps .g, .val-t.ps .l { font-size: clamp(24px, 2.4vw, 34px); color: var(--muted); }
-    .val-t.ps .row:last-child .g b { color: var(--heat); }
-    .val-t.fab .row { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 22px 0; }
-    .val-t.fab .row > p:last-child b { color: var(--heat); }
-    .ps-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
-    .val-t.ps .g, .val-t.ps .l { font-size: clamp(20px, 1.9vw, 28px) !important; }
-    .pcard { margin-top: 28px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); padding: 24px; }
-    .pcard .ph { display: flex; gap: 14px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-    .pcard .ph svg { width: 44px; height: 44px; color: var(--heat); flex: none; }
-    .pcard .ph b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
-    .pcard .ph span { font-size: 13px; color: var(--muted); }
-    .pcard dl { margin: 6px 0 0; }
-    .pcard dl > div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-    .pcard dl > div:last-child { border-bottom: 0; padding-bottom: 0; }
-    .pcard dt { font-family: var(--mono); font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
-    .pcard dd { margin: 0; font-size: 17px; color: var(--text); }
-    .flow { list-style: none; margin: 26px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-    .flow li { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; font-size: 13px; color: var(--dim); position: relative; }
-    .flow li small { display: block; font-family: var(--mono); font-size: 11px; margin-bottom: 3px; }
-    .flow li.on { border-color: var(--heat); color: var(--text); background: var(--heat-soft); }
-    .flow li.on small { color: var(--heat); }
-    .val-t.disc .row { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); padding: 16px 0; }
-    .val-t.disc .who { font-family: var(--mono); font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 400; }
-    .val-t.disc .g { font-size: clamp(18px, 1.7vw, 24px); color: var(--text); letter-spacing: -0.01em; }
-    .val-t.disc .row:last-child .g { color: var(--heat); }
-    /* model */
-    .inst { margin-top: 32px; display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-    .inst > div { background-color: var(--surface); padding: 24px; min-width: 0; }
-    .ctl { display: grid; gap: 22px; align-content: start; }
-    .ctl label { display: block; font-size: 13px; color: var(--muted); }
-    .ctl .val { float: right; color: var(--text); font-family: var(--mono); font-size: 13px; }
-    .ctl input[type=range] { width: 100%; margin: 10px 0 0; accent-color: var(--heat); }
-    .ctl .hint { font-size: 11.5px; color: var(--dim); margin-top: 6px; line-height: 1.45; }
-    .ctl .seg { margin-top: 8px; }
-    .vend { position: relative; height: 20px; margin-top: 4px; }
-    .vend button { position: absolute; top: 5px; transform: translateX(-50%); width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: var(--surface); cursor: pointer; transition: all .2s; }
-    .vend button:hover, .vend button.on { background: var(--heat); border-color: var(--heat); }
-    .vend span { position: absolute; top: 9px; height: 1px; background: var(--line-2); }
-    .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-    .mini label { font-size: 11px; }
-    .mini input { width: 100%; margin-top: 5px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r); color: var(--text); font: 13px var(--mono); padding: 7px 8px; }
-    .panelt { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
-    #strip { max-height: 90px; width: 100%; display: block; border-radius: 2px; image-rendering: pixelated; aspect-ratio: 365 / 64; cursor: crosshair; }
-    .out .big { white-space: nowrap; font-family: var(--mono); font-size: clamp(34px, 3vw, 46px); letter-spacing: -0.05em; line-height: 1; color: var(--heat); font-weight: 500; }
-    .out .big small { font-size: 0.26em; letter-spacing: 0; color: var(--muted); display: block; margin-top: 10px; font-family: Geist, sans-serif; font-weight: 400; }
-    .out dl { margin: 22px 0 0; display: grid; gap: 14px; }
-    .out dt { font-size: 12px; color: var(--dim); }
-    .out dd { margin: 3px 0 0; font-family: var(--mono); font-size: 14px; }
-    .out dd small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
-    .match { margin-top: 16px; font-size: 12px; color: var(--steel); border-left: 2px solid var(--heat); padding-left: 10px; line-height: 1.45; }
-    .assume { margin-top: 18px; font-size: 11.5px; color: var(--dim); line-height: 1.45; cursor: help; border-bottom: 1px dotted var(--line-2); display: inline-block; }
-    .match.off { border-left-color: var(--line-2); color: var(--dim); }
-
-    /* test */
-    .risks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-top: 32px; }
-    .risk { background-color: var(--bg); padding: 24px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; transition: background .3s; cursor: help; }
-    .risk:hover { background-color: var(--surface); }
-    .risk.hi { background-color: var(--surface); }
-    .risk h4 { font-size: clamp(22px, 2.2vw, 30px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.3; }
-    .risk .t { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
-    .risk.hi .t { color: var(--muted); }
-    .mvp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 48px); margin-top: 40px; }
-    .mvp > div { border-top: 1px solid var(--line-2); padding-top: 18px; }
-    .mvp h4 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; }
-    .mvp .body { margin-top: 10px; }
-    .r3 { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
-    .r3 .sentence { font-size: clamp(26px, 2.8vw, 40px); line-height: 1.18; letter-spacing: -0.03em; }
-    .r3 .sentence b { color: var(--heat); font-weight: 500; font-family: var(--mono); letter-spacing: -0.04em; }
-    .r3 input { width: 100%; accent-color: var(--heat); margin-top: 8px; }
-
-    /* limits */
-
-    .close { display: flex; flex-direction: column; gap: 36px; }
-    .close h2 { max-width: 22ch; }
-    .close .ctas { display: flex; gap: 10px; flex-wrap: wrap; }
-    footer { margin-top: clamp(130px, 15vw, 190px); border-top: 1px solid var(--line); padding: 36px 0 52px; }
-    footer .wrap { display: flex; justify-content: space-between; gap: 24px; align-items: center; flex-wrap: wrap; }
-    footer .cap { color: var(--muted); font-size: 13px; }
-    footer .plain { color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
-    footer .plain:hover { color: var(--text); }
-
-    .tip { position: fixed; z-index: 60; pointer-events: none; background: #151a20; border: 1px solid var(--line-2); border-radius: var(--r); padding: 9px 11px; font-size: 12px; line-height: 1.45; max-width: 330px; color: var(--text); opacity: 0; transition: opacity .12s; box-shadow: 0 16px 40px rgba(3, 5, 7, 0.55); }
-    .tip b { color: var(--heat); font-weight: 600; }
-    .tip .m { color: var(--muted); }
-    svg { display: block; width: 100%; height: auto; overflow: visible; }
-    svg text { font-family: Geist, sans-serif; }
-    .axis text { fill: var(--dim); font-size: 10px; font-family: "Geist Mono", monospace; }
-    .axis line, .axis path { stroke: var(--line); }
-
-    .rv { opacity: 0; transform: translateY(18px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
-    .rv.in { opacity: 1; transform: none; }
-
-    /* headline words rise out of a mask */
-    .split.rv { opacity: 1; transform: none; }
-    .split .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.1em; margin-bottom: -0.1em; }
-    .split .w > span { display: inline-block; transform: translateY(108%); transition: transform 1.1s var(--ease); transition-delay: calc(var(--i) * 55ms); }
-    .split.in .w > span { transform: none; }
-    /* film grain, fixed so it never repaints on scroll */
-    body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-    /* scroll progress, driven by the scroll timeline itself */
-    .bar { position: fixed; z-index: 31; top: 0; left: 0; right: 0; height: 2px; background: var(--heat); transform-origin: 0 50%; transform: scaleX(0); }
-    @supports (animation-timeline: scroll()) { .bar { animation: grow linear both; animation-timeline: scroll(root); } }
-    @keyframes grow { to { transform: scaleX(1); } }
-    /* cursor spotlight on interactive cells */
-    .spot { background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(232,119,74,0.10), transparent 45%); }
-    .hero .lead { opacity: 0; transform: translateY(14px); transition: opacity 1s var(--ease) .55s, transform 1s var(--ease) .55s; }
-    .hero.go .lead { opacity: 1; transform: none; }
-    .hero .ctas { transition-delay: .7s; }
-    @media (max-width: 1100px) {
-      .links a.opt { display: none; }
-      .inst { grid-template-columns: 280px minmax(0, 1fr); }
-      .inst .out { grid-column: 1 / -1; }
-    }
-    @media (max-width: 860px) {
-      .links { display: none; }
-      .stick::after { background: linear-gradient(0deg, rgba(11,14,17,0.96) 0%, rgba(11,14,17,0.7) 36%, rgba(11,14,17,0) 62%); }
-      .step { align-items: flex-end; padding-bottom: 10dvh; }
-      .progress { display: none; }
-      .prob, .ev, .mkt, .r3, .inst { grid-template-columns: minmax(0, 1fr); }
-      .inst .out { grid-column: auto; }
-      .facts3, .mvp, .risks { grid-template-columns: minmax(0, 1fr); }
-      .val-t .row { grid-template-columns: minmax(0, 1fr) 40px; gap: 6px 16px; }
-      .val-t .row > .g, .val-t .row > .l { grid-column: 1; }
-      .val-t .net { grid-row: 1; grid-column: 2; }
-      .val-t .hd { display: none; }
-      .val-t.ps .row, .val-t.fab .row, .ps-grid, .val-t.disc .row { grid-template-columns: minmax(0, 1fr); }
-      .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .strip { grid-template-columns: 1fr 1fr; }
-      .strip > div:nth-child(3) { border-left: 0; padding-left: 0; }
-      .strip > div:nth-child(n+3) { border-top: 1px solid var(--line); }
-      .figs > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      .figs .d { text-align: left; }
-      .wide { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .wide > svg, .wide > .psy { min-width: 620px; }
-    }
-    @media (max-width: 560px) { .deck .keys { display: none; } }
-    @media (prefers-reduced-motion: reduce) {
-      .rv { opacity: 1; transform: none; transition: none; }
-      .split .w > span { transform: none; transition: none; }
-      .hero .lead { opacity: 1; transform: none; transition: none; }
-      .lab, .btn { transition: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolStack: design the data center for the chip after next</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230B1B2E'/%3E%3Crect x='22' y='24' width='56' height='12' rx='4' fill='%23E8743B'/%3E%3Crect x='22' y='44' width='56' height='12' rx='4' fill='%23F4B942'/%3E%3Crect x='22' y='64' width='56' height='12' rx='4' fill='%231F9A8C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B1B2E;--navy2:#15293F;--sand:#F6F1E7;--heat:#E8743B;--teal:#1F9A8C;--yel:#F4B942;--ink:#14213D;--soft:#55606E;--softd:#B9C7D6;--line:#DDD5C4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05101C;overflow:hidden;font-family:Inter,'Segoe UI',Arial,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:110px 128px 120px;display:flex;flex-direction:column;gap:36px;background:var(--sand);color:var(--ink);font-size:30px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;overflow:hidden}
+.slide.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+.navy{background:var(--navy);color:var(--sand)}
+.heat{background:var(--heat);color:var(--navy)}
+.teal{background:var(--teal);color:#fff}
+h1,h2,h3,.gro{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;margin:0;line-height:1.05;letter-spacing:-.01em}
+h1{font-size:112px;font-weight:700}
+h2{font-size:68px;font-weight:700;max-width:1560px}
+h3{font-size:34px;font-weight:700}
+p{margin:0;line-height:1.35}
+.eye{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--heat)}
+.navy .eye{color:var(--yel)} .heat .eye{color:var(--navy)} .teal .eye{color:var(--yel)}
+.sub{font-size:38px;color:var(--soft);max-width:1450px}
+.navy .sub{color:var(--softd)}
+.row{display:flex;gap:30px}
+.card{flex:1;border-radius:22px;padding:38px;display:flex;flex-direction:column;gap:16px;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.04)}
+.navy .card{background:var(--navy2)}
+.card .tag{font-family:'Space Grotesk';font-size:22px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.big{font-family:'Space Grotesk';font-size:70px;font-weight:700;line-height:1}
+.txt{font-size:26px;line-height:1.35;color:var(--soft)}
+.navy .txt{color:var(--softd)}
+.c-heat{background:var(--heat)!important;color:var(--navy)} .c-heat .txt{color:#3b1d0c}
+.c-teal{background:var(--teal)!important;color:#fff} .c-teal .txt{color:#e3f4f1}
+.c-yel{background:var(--yel)!important;color:var(--navy)} .c-yel .txt{color:#4a3510}
+.c-navy{background:var(--navy)!important;color:var(--sand)} .c-navy .txt{color:var(--softd)}
+.src{position:absolute;left:128px;right:128px;bottom:48px;font-size:20px;color:var(--soft)}
+.navy .src{color:#7f93a8} .heat .src{color:#5a2a10}
+.pn{position:absolute;right:56px;top:48px;font-family:'Space Grotesk';font-size:20px;font-weight:600;opacity:.5}
+.brand{position:absolute;left:128px;top:48px;font-family:'Space Grotesk';font-size:20px;font-weight:700;letter-spacing:3px;opacity:.55}
+/* entrance */
+.slide .a{opacity:0;transform:translateY(28px)}
+.slide.on .a{animation:up .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*140ms + 120ms)}
+@keyframes up{to{opacity:1;transform:none}}
+.bar{transform-origin:left center;transform:scaleX(0)}
+.slide.on .bar{animation:grow 1.2s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*160ms + 400ms)}
+@keyframes grow{to{transform:scaleX(1)}}
+.vbar{transform-origin:bottom;transform:scaleY(0)}
+.slide.on .vbar{animation:growv 1.1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*180ms + 300ms)}
+@keyframes growv{to{transform:scaleY(1)}}
+/* chrome */
+#prog{position:fixed;left:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--heat),var(--yel),var(--teal));transition:width .4s;z-index:9}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(5,16,28,.94);color:#e8eef5;font-size:18px;line-height:1.5;padding:18px 28px 26px;display:none;z-index:8;border-top:3px solid var(--heat)}
+#notes b{color:var(--yel)}
+#hint{position:fixed;right:16px;bottom:12px;color:#8aa;font-size:13px;z-index:7;opacity:.7}
+/* specific */
+.charge{position:relative}
+.verdict{font-weight:700;font-size:26px;border-top:2px solid rgba(255,255,255,.18);padding-top:16px;margin-top:auto}
+.stamp{display:inline-block;font-family:'Space Grotesk';font-weight:700;font-size:22px;letter-spacing:3px;padding:6px 14px;border:3px solid currentColor;border-radius:8px;transform:rotate(-4deg)}
+table{border-collapse:collapse;width:100%;font-size:26px}
+th{text-align:left;font-family:'Space Grotesk';font-size:21px;text-transform:uppercase;letter-spacing:1.5px;color:var(--soft);padding:14px 18px;border-bottom:3px solid var(--ink)}
+td{padding:15px 18px;border-bottom:1px solid var(--line)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.hi td{background:#fff;font-weight:600}
+tr.hi td:first-child{box-shadow:inset 8px 0 0 var(--teal)}
+.win{color:var(--teal);font-weight:700}
+.pill{display:inline-block;padding:6px 16px;border-radius:99px;font-size:20px;font-weight:600}
+.node{border-radius:18px;padding:24px 28px;display:flex;flex-direction:column;gap:8px}
+.node .nt{font-family:'Space Grotesk';font-size:32px;font-weight:700}
+.node .nd{font-size:23px;line-height:1.3}
+.arrow{align-self:center;width:6px;height:46px;background:var(--soft);position:relative;margin:4px 0 14px}
+.arrow:after{content:'';position:absolute;left:-11px;bottom:-14px;border:14px solid transparent;border-top:16px solid var(--soft);border-bottom:0}
+input[type=range]{width:100%;accent-color:var(--heat);height:30px}
+.quote{font-family:'Space Grotesk';font-size:29px;font-weight:600;line-height:1.2}
+.xg .card{padding:28px 32px;gap:12px}.xg .txt{font-size:23px}
+#money-t th,#money-t td{white-space:nowrap}#money-t th{font-size:19px}
+</style>
 </head>
 <body>
-  <div class="tip" id="tip" role="tooltip"></div>
-  <div class="bar" aria-hidden="true"></div>
-  <div class="deck" aria-label="Slides">
-    <span><b id="cur">1</b> / <span id="tot">1</span></span>
-    
+<div id="stage">
+
+<!-- 1 COVER -->
+<section class="slide navy" data-notes="Open with a question: who here thinks a data center is a building? It is not. It is a power contract with a building around it. Every watt the building wastes is a watt a GPU cannot sell. Then go straight into putting Jensen Huang on trial.">
+  <div style="position:absolute;inset:0;background:url(img/wide_dgx.jpg) center/cover;opacity:.28"></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,var(--navy) 35%,rgba(11,27,46,.55))"></div>
+  <div style="position:relative;display:flex;flex-direction:column;gap:40px;justify-content:center;height:100%">
+    <div class="a row" style="--i:0;gap:14px;align-items:center"><span style="width:56px;height:14px;border-radius:4px;background:var(--heat)"></span><span style="width:56px;height:14px;border-radius:4px;background:var(--yel)"></span><span style="width:56px;height:14px;border-radius:4px;background:var(--teal)"></span><span class="eye" style="margin-left:14px">CoolStack · AGRL130 final pitch · Abu Dhabi</span></div>
+    <h1 class="a" style="--i:1;max-width:1450px">Design the data center for the chip <span style="color:var(--heat)">after next.</span></h1>
+    <p class="a sub" style="--i:2">We make every megawatt of grid sell more GPU-hours, in 45 °C heat, with almost no water.</p>
+    <p class="a" style="--i:3;font-size:26px;color:var(--softd)">Karthik Nambiar · Sumedh Nitin Jamsandekar · Paul Tiju</p>
   </div>
+</section>
 
-  <header class="nav">
-    <div class="wrap">
-      <a class="mark" href="#story" aria-label="Dry Rooms, top">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#e8774a" stroke-width="2.4"/><path d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8" stroke="#e8774a" stroke-width="1" opacity=".55"/></svg>
-        Dry Rooms
-      </a>
-      <nav class="links" id="links" aria-label="Sections">
-        <a href="#story" data-s="story">System</a>
-        <a href="#problem" data-s="problem">Problem</a>
-        <a href="#value" data-s="value">Scenario</a>
-        <a href="#fab" data-s="fab">Value</a>
-        <a href="#market" data-s="market">Market</a>
-        <a href="#model" data-s="model">Cost model</a>
-        <a href="archive/">Archive</a>
-      </nav>
+<!-- 2 TRIAL -->
+<section class="slide navy" data-notes="Each charge is something Jensen actually said or shipped at GTC 2025. Charge 1: NVIDIA ships a new rack every year, buildings last fourteen. Charge 2: the more you buy the more you make is only true above about 2.10 dollars a GPU-hour. Land charge 3 hard: if revenue is power-limited, every watt the cooling plant burns is a watt a GPU cannot sell. That is the door into our business.">
+  <span class="brand">COOLSTACK</span><span class="pn">02</span>
+  <div class="row" style="gap:56px;flex:1">
+    <div class="a" style="--i:0;flex:0 0 430px;border-radius:24px;background:url(img/p_jensen.jpg) center 20%/cover;position:relative">
+      <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 26px;background:linear-gradient(transparent,rgba(5,16,28,.92));border-radius:0 0 24px 24px"><p style="font-family:'Space Grotesk';font-weight:700;font-size:28px">Jensen Huang</p><p style="font-size:20px;color:var(--softd)">CEO, NVIDIA · the defendant</p></div>
     </div>
-  </header>
-
-  <main>
-    <section id="story" aria-label="The proposed system">
-      <div class="stick">
-        <canvas id="scene" aria-hidden="true"></canvas>
-        <div class="labels" id="labels"></div>
-        <div class="progress" id="progress"></div>
-        <p class="schem">Schematic of the report's Figure 1. Not to scale.</p>
+    <div style="flex:1;display:flex;flex-direction:column;gap:30px">
+      <p class="eye a" style="--i:1">The hook</p>
+      <h2 class="a" style="--i:1">Jensen Huang on trial</h2>
+      <div class="row" style="flex:1">
+        <div class="card charge c-heat a" style="--i:2"><p class="tag">Charge 1</p><h3>Obsoleting buildings on purpose</h3><p class="txt">A new system every year. Rack power: 120 kW (2024), 135 kW (2025), 600 kW (2027).</p><p class="verdict" style="border-color:rgba(0,0,0,.2)"><span class="stamp">Guilty</span><br>Today's hall is stranded in one refresh.</p></div>
+        <div class="card charge c-yel a" style="--i:3"><p class="tag">Charge 2</p><h3>"The more you buy, the more you make"</h3><p class="txt">In our model a GPU-hour costs about $2.06 to $2.10 to produce.</p><p class="verdict" style="border-color:rgba(0,0,0,.2)"><span class="stamp">Half true</span><br>Below $2.10 a GPU-hour, buying more loses money.</p></div>
+        <div class="card charge c-teal a" style="--i:4"><p class="tag">Charge 3</p><h3>"We are now a power-limited industry"</h3><p class="txt">Revenue follows the power you have, not the floor you have.</p><p class="verdict"><span class="stamp">Not guilty</span><br>He is right. It is our whole thesis.</p></div>
       </div>
-      <div class="steps">
-        <div class="step hero" data-step="0"><div class="wrap"><div class="txt">
-          <h1 class="split" id="h1">GPU waste heat for dry electrical rooms</h1>
-        </div></div></div>
-        <div class="step" data-step="1"><div class="wrap"><div class="txt">
-          <span class="k">120 to 142 kW per rack, 55 to 65 °C<sup class="r">22,23,24,25</sup></span>
-          <h3>Heat from the racks</h3>
-        </div></div></div>
-        <div class="step" data-step="2"><div class="wrap"><div class="txt">
-          <span class="k">below 60 % RH<sup class="r">2</sup></span>
-          <h3>Dry air for the electrical room</h3>
-        </div></div></div>
-      </div>
-    </section>
-
-    <section id="problem" class="sec">
-      <div class="wrap">
-        <h2 class="rv split">Too humid, every year</h2>
-        <div class="prob">
-          <div class="rv">
-            <div class="huge" id="p-hours">0</div>
-            <p class="body" style="margin-top:16px" id="p-sub"></p>
-            <div class="seg" id="p-site" role="group" aria-label="Weather station"><button class="on" data-site="abu-dhabi">Abu Dhabi</button><button data-site="dubai">Dubai</button></div>
-            <div class="cost">
-              <div><span class="v">USD 740k</span><span class="d">per outage<sup class="r">102</sup></span></div>
-              <div><span class="v">36 a month</span><span class="d">corrosion failures, one telecom site<sup class="r">7</sup></span></div>
-              <div><span class="v">1.7 vs 1.5</span><span class="d">Gulf PUE vs US and Europe<sup class="r">16</sup></span></div>
-            </div>
-          </div>
-          <div class="rv">
-            <div class="wide"><div class="psy" id="psy"><canvas id="psy-c"></canvas><svg id="psy-s" viewBox="0 0 760 470" preserveAspectRatio="none" aria-label="Every hour of outside air on a psychrometric chart"></svg></div></div>
-            <div class="key"><span><i style="background:linear-gradient(90deg,#4f6274,#e8774a)"></i>winter to summer, every hour<sup class="r">14</sup></span><span><i style="border:1px solid #b6c3cf"></i>recommended envelope<sup class="r">1</sup></span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="value" class="sec">
-      <div class="wrap">
-        <h2 class="rv split">Problem scenario</h2>
-        <div class="ps-grid">
-          <div class="val-t ps">
-            <div class="row rv"><div class="who">Persona</div><p class="g"><b>Salil</b>, the facility manager</p></div>
-            <div class="row rv"><div class="who">Problem</div><p class="g"><b>5,171 humid hours</b> a year<sup class="r">14</sup></p></div>
-            <div class="row rv"><div class="who">Alternative</div><p class="l"><b>Electric dryers</b> at 121 °C<sup class="r">35</sup></p></div>
-            <div class="row rv"><div class="who">Value proposition</div><p class="g"><b>Same drying</b>, on GPU waste heat</p></div>
-          </div>
-          <aside class="pcard rv">
-            <div class="ph"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 36c2-8 8-11 14-11s12 3 14 11" fill="none" stroke="currentColor" stroke-width="2"/></svg><div><b>Salil</b><span>Facility manager, UAE AI data centre</span></div></div>
-            <dl>
-              <div><dt>Runs</dt><dd>Electrical rooms, 24/7</dd></div>
-              <div><dt>Fears</dt><dd>Corrosion, void warranty<sup class="r">7</sup></dd></div>
-              <div><dt>Buys today</dt><dd>Switchgear dryers<sup class="r">12</sup></dd></div>
-              <div><dt>Wants</dt><dd>Lower power bill<sup class="r">16</sup></dd></div>
-            </dl>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <section id="fab" class="sec">
-      <div class="wrap">
-        <h2 class="rv split">Features, advantages, benefits</h2>
-        <div class="val-t fab">
-          <div class="row hd"><span>Feature</span><span>Advantage</span><span>Benefit</span></div>
-          <div class="row rv"><p class="g"><b>Runs on the GPU loop</b>, 55–65 °C<sup class="r">24</sup></p><p class="g"><b>No electric heater</b></p><p class="g"><b>AED 15 M</b> a year, 1 GW<sup class="r">48</sup></p></div>
-          <div class="row rv"><p class="g"><b>MOF wheel</b></p><p class="g"><b>+40–48 %</b> at 50 °C<sup class="r">31</sup></p><p class="g"><b>Works at loop heat</b></p></div>
-          <div class="row rv"><p class="g"><b>Below 60 % RH</b><sup class="r">2</sup></p><p class="g"><b>ISA G1 kept</b><sup class="r">7</sup></p><p class="g"><b>Fewer outages</b><sup class="r">102</sup></p></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="market" class="sec">
-      <div class="wrap">
-        <h2 class="rv split">Capacity nearly triples by 2028</h2>
-        <div class="mkt">
-          <div class="figs">
-            <div class="rv"><div class="v"><span class="cu" data-to="358">358</span><span class="ar">→</span><span class="cu" data-to="950">950</span><small>MW</small></div><p class="d">2025 to 2028<sup class="r">47</sup></p></div>
-            <div class="rv"><div class="v">1<small>GW</small></div><p class="d">Stargate UAE<sup class="r">48</sup></p></div>
-            <div class="rv"><div class="v"><span class="cu" data-to="700">700</span><small>MW</small></div><p class="d">Khazna<sup class="r">49</sup></p></div>
-          </div>
-          <div class="bought">
-            <div class="rv"><div class="v">DEWA, ADDC, SEC</div><p class="d">buy switchgear dryers<sup class="r">12</sup></p></div>
-            <div class="rv"><div class="v">ISA G1</div><p class="d">required by server warranties<sup class="r">7</sup></p></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="model" class="sec">
-      <div class="wrap">
-        <h2 class="rv split">Savings per year</h2>
-        <div class="inst rv">
-          <div class="ctl spot">
-            <div><label>Site</label><div class="seg" id="m-site" role="group" aria-label="Site"><button class="on" data-site="abu-dhabi">Abu Dhabi</button><button data-site="dubai">Dubai</button></div></div>
-            <div><label for="m-dp">Target dew point <span class="val" id="m-dp-v"></span></label><input type="range" id="m-dp" min="8" max="16" step="0.5" value="15" /></div>
-            <div><label for="m-flow">Makeup air <span class="val" id="m-flow-v"></span></label><input type="range" id="m-flow" min="0" max="100" step="1" value="0" /></div>
-          </div>
-          <div>
-            <p class="panelt">Water, by month</p>
-            <div id="months"></div>
-            <p class="panelt" style="margin-top:26px">Every hour</p>
-            <canvas id="strip" width="365" height="24"></canvas>
-            <div class="key" style="justify-content:space-between"><span>Jan</span><span id="strip-scale"></span><span>Dec</span></div>
-          </div>
-          <div class="out">
-            <div class="big">AED <span id="o-aed">0</span><small>a year, Stargate UAE, 1 GW<sup class="r">48</sup></small></div>
-            <p class="match" id="o-match"></p>
-            <dl>
-              <div><dt>upper bound, 1 GW</dt><dd id="o-up"></dd></div>
-              <div><dt>per 1,000 m³/h</dt><dd id="o-per"></dd></div>
-              <div><dt>water removed</dt><dd id="o-w"></dd></div>
-            </dl>
-            <p class="assume" id="o-assume">assumes 1,000 m³/h of outside air per MW</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-
-
-  </main>
-
-  <footer>
-    <div class="wrap">
-      <p class="cap">Karthik Nambiar, Sumedh Nitin Jamsandekar, Paul Tiju. IIT Delhi Abu Dhabi, AGRL130, October 2026.</p>
-      <span><a class="plain" href="report.pdf" target="_blank" rel="noopener">Full report, PDF</a> &nbsp; <a class="plain" href="archive/">Weeks 2 to 4</a></span>
     </div>
-  </footer>
+  </div>
+  <p class="src">Sources: NVIDIA GTC 2025 keynote (SiliconANGLE, Analytics India Magazine); Tom's Hardware (Rubin Ultra "Kyber" 600 kW, 2027).</p>
+</section>
 
-  <script type="module">
-  import * as THREE from 'three';
-  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+<!-- 3 PROBLEM -->
+<section class="slide" data-notes="The decisions that matter are made once, before the concrete is poured: pipe sizes, floor loading, busway, where heat goes. After that, every change means shutting down racks that earn money every hour. Retrofitting an air hall for liquid later costs about 6 million dollars per megawatt in work and downtime; designing it in costs about 1.5 million. Those two figures are our estimates.">
+  <span class="brand">COOLSTACK</span><span class="pn">03</span>
+  <p class="eye a" style="--i:0">The problem</p>
+  <h2 class="a" style="--i:1;max-width:1700px;font-size:62px">A building lives 14 years. The chips inside it live 5.</h2>
+  <div class="row" style="flex:1;gap:70px;align-items:stretch">
+    <div style="flex:1.15;display:flex;flex-direction:column;justify-content:center;gap:34px">
+      <div class="a" style="--i:2"><div class="row" style="justify-content:space-between;font-size:26px;margin-bottom:10px"><b>Building</b><span class="gro" style="font-weight:700;font-size:34px">14 yrs</span></div><div class="bar" style="--i:2;height:54px;border-radius:12px;background:var(--navy);width:100%"></div></div>
+      <div class="a" style="--i:3"><div class="row" style="justify-content:space-between;font-size:26px;margin-bottom:10px"><b>GPU</b><span class="gro" style="font-weight:700;font-size:34px">5 yrs</span></div><div class="bar" style="--i:3;height:54px;border-radius:12px;background:var(--heat);width:35.7%"></div></div>
+      <div class="a" style="--i:4"><div class="row" style="justify-content:space-between;font-size:26px;margin-bottom:10px"><b>New NVIDIA generation</b><span class="gro" style="font-weight:700;font-size:34px">every 1 to 2 yrs</span></div><div class="bar" style="--i:4;height:54px;border-radius:12px;background:var(--yel);width:10.7%"></div></div>
+    </div>
+    <div class="a" style="--i:3;flex:1;background:#fff;border-radius:24px;padding:36px 40px;display:flex;flex-direction:column">
+      <p class="tag gro" style="font-size:22px;letter-spacing:2px;text-transform:uppercase;color:var(--heat);font-weight:600">Power per rack</p>
+      <div style="flex:1;display:flex;align-items:flex-end;gap:28px;padding-top:20px">
+        <div style="flex:1;text-align:center"><p class="gro" style="font-weight:700;font-size:30px">40 kW</p><div class="vbar" style="--i:1;height:60px;background:var(--softd);border-radius:10px 10px 0 0;margin-top:8px"></div><p style="font-size:21px;margin-top:10px">2022 H100</p></div>
+        <div style="flex:1;text-align:center"><p class="gro" style="font-weight:700;font-size:30px">120 kW</p><div class="vbar" style="--i:2;height:180px;background:var(--teal);border-radius:10px 10px 0 0;margin-top:8px"></div><p style="font-size:21px;margin-top:10px">2024 GB200</p></div>
+        <div style="flex:1;text-align:center"><p class="gro" style="font-weight:700;font-size:30px">135 kW</p><div class="vbar" style="--i:3;height:202px;background:var(--yel);border-radius:10px 10px 0 0;margin-top:8px"></div><p style="font-size:21px;margin-top:10px">2025 GB300</p></div>
+        <div style="flex:1;text-align:center"><p class="gro" style="font-weight:700;font-size:30px;color:var(--heat)">600 kW</p><div class="vbar" style="--i:4;height:420px;background:var(--heat);border-radius:10px 10px 0 0;margin-top:8px"></div><p style="font-size:21px;margin-top:10px">2027 Kyber</p></div>
+      </div>
+    </div>
+  </div>
+  <p class="src">Sources: Epoch AI (14 and 5 year lives); Tom's Hardware (Kyber 600 kW). Retrofit $6M/MW vs design-in $1.5M/MW are CoolStack estimates.</p>
+</section>
 
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HEAT = '#e8774a', STEEL = '#b6c3cf', TEXT = '#e6e9ec', MUTED = '#96a1ab', DIM = '#66717c', LINE = 'rgba(230,236,242,0.09)', BG = '#0b0e11', COOL = '#4f6274';
-  const fmt = d3.format(','), f1 = d3.format(',.1f'), f2 = d3.format('.2f');
-  const $ = id => document.getElementById(id);
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  const MSTART = MDAYS.reduce((a, d, i) => (a.push(i ? a[i - 1] + MDAYS[i - 1] : 0), a), []);
-  const monthOfDay = d => { let m = 0; while (m < 11 && d >= MSTART[m + 1]) m++; return m; };
-  const dateOf = i => { const d = Math.floor(i / 24), m = monthOfDay(d); return `${d - MSTART[m] + 1} ${MONTHS[m]}, ${String(i % 24).padStart(2, '0')}:00`; };
-  const season = d => d3.interpolateRgb(COOL, HEAT)((1 - Math.cos(2 * Math.PI * (d - 14) / 365)) / 2);
+<!-- 4 INSIGHT -->
+<section class="slide heat" data-notes="PUE is facility power divided by IT power. The global average is stuck at 1.54 (Uptime Institute 2025); hyperscalers run 1.10 to 1.15. With a fixed 100,000 kW connection and 1.875 kW per GPU all-in, PUE 1.45 feeds 36,782 GPUs and 1.15 feeds 46,377. Each dot is 100 GPUs; the yellow ones are the 9,595 extra GPUs selling hours on the same grid. Saving power is worth 4 cents an hour. Making room for more GPUs is worth 73.5 million dollars a year.">
+  <span class="brand">COOLSTACK</span><span class="pn">04</span>
+  <p class="eye a" style="--i:0">The insight</p>
+  <h2 class="a" style="--i:1">Data centers are capped by megawatts, not square metres.</h2>
+  <div class="row" style="flex:1;gap:60px">
+    <div class="a" style="--i:2;flex:1.25;background:var(--navy);border-radius:24px;padding:30px 34px;color:var(--sand);display:flex;flex-direction:column;gap:14px">
+      <div class="row" style="justify-content:space-between;font-size:22px"><span>Same 100 MW grid · 1 dot = 100 GPUs</span><span><span style="color:var(--softd)">■</span> PUE 1.45 &nbsp; <span style="color:var(--yel)">■</span> added at PUE 1.15</span></div>
+      <canvas id="dots" width="900" height="420" style="width:100%;flex:1"></canvas>
+      <div class="row" style="justify-content:space-between;font-family:'Space Grotesk';font-weight:700;font-size:30px"><span>36,782 GPUs</span><span style="color:var(--yel)">→ 46,377 GPUs</span></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px">
+      <div class="a" style="--i:3"><p class="big" style="font-size:96px">$0.04</p><p style="font-size:27px">saved per GPU-hour on the power bill. Nice, but small.</p></div>
+      <div class="a" style="--i:4"><p class="big" style="font-size:96px">+26%</p><p style="font-size:27px">more GPUs on the same grid when PUE drops from 1.45 to 1.15.</p></div>
+      <div class="a" style="--i:5"><p class="big" style="font-size:96px;color:#fff"><span class="count" data-to="73.5" data-dec="1" data-pre="+$" data-suf="M">+$73.5M</span></p><p style="font-size:27px">extra operating margin a year, at $3.00 per GPU-hour.</p></div>
+    </div>
+  </div>
+  <p class="src">Sources: Uptime Institute Global Survey 2025 (PUE 1.54); CoolStack unit-economics model (GB300-class GPU, 1.875 kW all-in).</p>
+</section>
 
-  // ------------------------------------------------------------------ references, shown on hover
-  const REFS = {
-    1: 'ASHRAE TC 9.9 (2009). Particulate and gaseous contamination guidelines for data centers.',
-    2: 'ASHRAE TC 9.9 (2011). Gaseous and particulate contamination guidelines. Recommended RH below 60 %, allowable 20 to 80 % for class A1.',
-    7: 'Muller and Singh (2014). Solving air contaminant problems in data centers. Uptime Institute Journal. Telecom case: corrosion failures from 36 a month to under 10. OEMs write ISA G1 into server specs.',
-    12: 'CtrlTech. Switchgear-room dehumidifiers sold to DEWA, ADDC and SEC sites (vendor).',
-    14: 'Hourly TMYx 2011 to 2025 weather files, climate.onebuilding.org. Our count.',
-    16: 'Uptime Institute (2023). Global PUEs. Middle East above 1.7, North America and Europe about 1.5.',
-    17: 'DEWA slab tariff, 0.38 AED/kWh plus 0.06 fuel surcharge.',
-    18: 'AGBI (19 Jan 2026). Abu Dhabi plans dedicated power tariff for AI data centres.',
-    19: 'Khaleej Times (23 Jun 2026). UAE mulls tech that cuts 40 % of data centre energy consumption.',
-    22: 'NVIDIA. DGX GB200 user guide. About 120 kW a rack.',
-    23: 'NVIDIA. NVL72 AI factory reference architecture. GB300 up to 142 kW.',
-    24: '451 Research for Vertiv (Nov 2024). 132 kW a rack, 45 °C in and 65 °C out.',
-    25: 'NVIDIA blog (21 Jun 2026). Liquid cooling for AI factories.',
-    30: 'Kamar et al. (2016). Silica-gel wheel removed 32.6, 37.1 and 40.2 g/h at 50, 60 and 70 °C.',
-    31: 'Liu et al. (2021). MOF desiccant wheel, 40 to 48 % more capacity than silica gel at 50 °C.',
-    32: 'NREL (2021). A LiCl unit in Jubail "did not last long in the field".',
-    33: 'Mojave Energy Systems (2026). Carryover is the gating risk for liquid desiccants.',
-    34: 'Oak Ridge National Laboratory (2003). A solid desiccant wheel removed 0 % of SO₂.',
-    35: 'Munters. Reference reactivation temperature 121 °C. Drying warms air about 3.1 °C per g/kg.',
-    36: 'Takasago. JP6535445B2, filed 2014.', 37: 'Okposio et al. (2019, 2020), Purdue.', 38: 'Huang et al. (2025). Energy and Buildings.', 39: 'Lee et al. (2026). Applied Thermal Engineering.',
-    40: 'Leibniz Supercomputing Centre. CooLMUC-2, 2016 to 2024, Munich.', 41: 'iDataCool (2013), Regensburg.', 42: 'Velte-Schäfer et al. (2024).', 43: 'Cui et al. (2024). Energy.',
-    44: 'Southeast University. CN201706614U, abandoned.', 45: 'Henan Pinggao GE. CN122292093A, 2026.',
-    46: 'DatacenterDynamics (Apr 2026). Hyperscaler pilot of a liquid-desiccant unit, vendor figures only.',
-    47: 'Emirates NBD Research (14 Oct 2025). 358 MW, forecast about 950 MW by 2028.',
-    48: 'G42 (22 May 2025). Stargate UAE, 1 GW inside a 5 GW campus.',
-    49: 'Khaleej Times (13 Aug 2026). Khazna almost 700 MW live and contracted, operations in-house.',
-    53: 'ROS Global Solutions. Gas-phase filtration, Sharjah.', 54: 'Fitzpatrick (2013). The Mom Test.',
-    55: 'Hanley and Lippman-Hand (1983). Zero out of n allows a true rate up to 3/n. JAMA.',
-    57: 'ADNOC. Shah sour gas plant, feed gas about 25 % H₂S.',
-    58: 'Chiu et al. (2015). PLoS One.', 59: 'CRC Press (2024). Gas turbine fouling.', 61: 'ASME (2023). Exhaust-regenerated inlet desiccant.', 62: 'IEEE PVSC (2020). Soiling in Dubai.',
-    65: 'Bry-Air brochures. Data-centre units hold a 10 to 11 °C dew point.',
-    79: 'What’s On (2026). Careem school rides.', 81: 'Khaleej Times (2025). Carpooling rules.',
-    88: 'Condair DA series, 1.21 to 1.58 kWh/kg.', 89: 'Munters MCD100, 1.28.', 90: 'Munters MX2 80, 1.30.', 91: 'Munters DEW-1125, 1.76.', 92: 'DST Recusorb, 1.39 to 1.50.', 93: 'Bry-Air FFB, 1.43.',
-    101: 'Corrosion classification coupons.', 102: 'Ponemon (2016). Mean outage USD 740,357, USD 9,478 of it equipment.', 104: 'Li et al. (2020). Nature Sustainability.',
-  };
-  const tip = $('tip');
-  const showTip = (html, ev) => { tip.innerHTML = html; tip.style.opacity = 1; moveTip(ev); };
-  function moveTip(ev) { const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - w - 8)) + 'px'; tip.style.top = Math.max(8, Math.min(ev.clientY + 14, innerHeight - h - 8)) + 'px'; }
-  const hideTip = () => tip.style.opacity = 0;
-  const bindTip = (sel, html) => sel.on('mouseenter', (ev, d) => showTip(html(d), ev)).on('mousemove', moveTip).on('mouseleave', hideTip);
-  const tipOn = (el, html) => { el.addEventListener('mouseenter', ev => showTip(html, ev)); el.addEventListener('mousemove', moveTip); el.addEventListener('mouseleave', hideTip); };
-  const refHtml = ids => ids.map(i => `<div style="margin-bottom:3px"><b>[${i}]</b> <span class="m">${REFS[i] || 'see the paper'}</span></div>`).join('');
-  document.querySelectorAll('sup.r').forEach(s => { const ids = s.textContent.split(',').map(x => x.trim()); s.textContent = '[' + ids.join(', ') + ']'; tipOn(s, refHtml(ids)); });
+<!-- 5 EXPERT / MVP -->
+<section class="slide teal" data-notes="Our riskiest assumptions are about how racks are actually built and cooled, so we tested them with someone who builds them: an engineer at NVIDIA who works on the GPUs that go into server racks and works with the people who design the racks. He asked us not to name him publicly; we are happy to share who he is with the jury after the pitch. These are his points in our words. Note point 4: he told us thermoelectric cooling does not pay at data-center scale, and our own numbers on the next slides agree. Point 5 is the one that changed our pitch: operators already optimise cooling hard, so we do not sell a better fan. We sell more GPUs on the same grid.">
+  <span class="brand">COOLSTACK</span><span class="pn">05</span>
+  <p class="eye a" style="--i:0">Testing our riskiest assumptions</p>
+  <h2 class="a" style="--i:1;font-size:58px;max-width:1700px">We asked an engineer who builds NVIDIA's rack hardware.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;flex:1;margin-bottom:10px" class="xg">
+    <div class="card a" style="--i:2;color:var(--ink)"><p class="tag" style="color:var(--teal)">Assumption 1 · confirmed</p><p class="quote">Every chip ships with a power rating and a minimum cooling it needs to run at full speed.</p><p class="txt">So the chip decides the building. We design from the chip outward.</p></div>
+    <div class="card a" style="--i:3;color:var(--ink)"><p class="tag" style="color:var(--teal)">Assumption 2 · confirmed</p><p class="quote">Air is the cheapest, but today's chips are already past what air can cool.</p><p class="txt">Liquid at the chip is not optional for new halls.</p></div>
+    <div class="card a" style="--i:4;color:var(--ink)"><p class="tag" style="color:var(--teal)">Assumption 3 · confirmed</p><p class="quote">Operators worry about the hot end. Chips start throttling near 100 °C.</p><p class="txt">Heat costs speed before it costs hardware.</p></div>
+    <div class="card a c-yel" style="--i:5"><p class="tag">Assumption 4 · cut</p><p class="quote">Thermoelectric cooling works, but costs too much at data-center scale.</p><p class="txt">We scored it at about 1% heat recovery and dropped it.</p></div>
+    <div class="card a c-yel" style="--i:6"><p class="tag">Assumption 5 · changed the pitch</p><p class="quote">Operators already optimise cooling hard. Small gains will not sell.</p><p class="txt">So we sell capacity, not savings.</p></div>
+    <div class="card a c-navy" style="--i:7"><p class="tag" style="color:var(--yel)">Still to test</p><p class="quote">Will a developer pay a design fee before the concrete is poured?</p><p class="txt">Our ask today: one pilot on a 100 MW phase.</p></div>
+  </div>
+  <p class="src" style="color:#d6efeb">Interview, 11 Dec 2026, with an NVIDIA engineer working on GPU server racks. Points paraphrased. Name shared with the jury on request.</p>
+</section>
 
-  function countTo(el, value, ms = 1100, f = v => fmt(Math.round(v))) {
-    const start = +el.dataset.cur || 0; el.dataset.cur = value; const tok = el._tok = {};
-    if (RM || !ms) { el.textContent = f(value); return; }
-    const t0 = performance.now();
-    (function tick(now) { if (el._tok !== tok) return; const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = f(start + (value - start) * e); if (p < 1) requestAnimationFrame(tick); })(t0);
-  }
-  function split(el) {
-    let i = 0; const out = document.createDocumentFragment();
-    const words = (text, wrap) => text.split(/(\s+)/).forEach(part => { if (!part) return; if (/^\s+$/.test(part)) { out.appendChild(document.createTextNode(part)); return; } const w = document.createElement('span'); w.className = 'w'; const inner = document.createElement('span'); inner.style.setProperty('--i', i++); inner.textContent = part; if (wrap) { const it = document.createElement(wrap); it.appendChild(inner); w.appendChild(it); } else w.appendChild(inner); out.appendChild(w); });
-    [...el.childNodes].forEach(n => n.nodeType === 3 ? words(n.textContent) : (n.tagName === 'I' ? words(n.textContent, 'i') : out.appendChild(n.cloneNode(true))));
-    el.textContent = ''; el.appendChild(out);
-  }
-  document.querySelectorAll('.split').forEach(split);
-  requestAnimationFrame(() => requestAnimationFrame(() => { $('h1').classList.add('in'); document.querySelector('.hero').classList.add('go'); }));
-  document.querySelectorAll('.spot').forEach(el => el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
-  const onceIn = (el, fn, threshold = 0.25) => { if (!el) return; const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { fn(e.target); o.unobserve(e.target); } }), { threshold }); o.observe(el); };
-  const reveal = el => onceIn(el, t => t.classList.add('in'), 0.12);
-  document.querySelectorAll('.rv').forEach(reveal);
-  document.querySelectorAll('.cu').forEach(el => { el.textContent = '0'; onceIn(el, () => countTo(el, +el.dataset.to, 1400)); });
-  const navObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll('#links a').forEach(a => a.classList.toggle('on', a.dataset.s === e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main > section').forEach(s => navObs.observe(s));
+<!-- 6 HOW WE DESIGN -->
+<section class="slide" data-notes="This is our constraint graph, simplified. Read each arrow as forces. For every client we re-run it with their chips, their grid allocation and their site, and the design falls out. When NVIDIA launches a new chip, only the top-left box changes and the rest is re-checked in CoolStack OS.">
+  <span class="brand">COOLSTACK</span><span class="pn">06</span>
+  <p class="eye a" style="--i:0">How we design</p>
+  <h2 class="a" style="--i:1">Three constraints decide the whole building.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px;flex:1;align-content:center">
+    <div class="a" style="--i:2;display:flex;flex-direction:column"><div class="node c-heat"><p class="nt">The chip</p><p class="nd">1.4 kW per GPU, rising about 25% a year</p></div><div class="arrow"></div><div class="node" style="background:#fff;border:3px solid var(--heat)"><p class="nt">Liquid to the chip</p><p class="nd" style="color:var(--soft)">Direct-to-chip cold plates, 45 °C water in, about 60 °C out</p></div></div>
+    <div class="a" style="--i:3;display:flex;flex-direction:column"><div class="node c-yel"><p class="nt">The grid</p><p class="nd">100 MW fixed; years of waiting to get more</p></div><div class="arrow"></div><div class="node" style="background:#fff;border:3px solid var(--yel)"><p class="nt">Minimise cooling power</p><p class="nd" style="color:var(--soft)">Every cooling watt is a GPU you cannot run</p></div></div>
+    <div class="a" style="--i:4;display:flex;flex-direction:column"><div class="node c-teal"><p class="nt">The UAE</p><p class="nd">45 °C+ summers, humid coast, scarce water</p></div><div class="arrow"></div><div class="node" style="background:#fff;border:3px solid var(--teal)"><p class="nt">Heat-driven cooling</p><p class="nd" style="color:var(--soft)">The chips' 60 °C waste heat runs adsorption chillers and drying wheels</p></div></div>
+  </div>
+  <div class="a" style="--i:5;border-radius:20px;padding:30px 40px;background:var(--navy);color:var(--sand);font-size:32px;font-weight:600;display:flex;gap:40px;align-items:center">
+    <span class="gro" style="color:var(--yel);font-size:26px;letter-spacing:3px">RESULT</span>
+    <span>PUE 1.15 on the same 100 MW grid → 46,377 GPUs (+26%) · +$73.5M margin a year · net water draw −96%</span>
+  </div>
+</section>
 
-  // ------------------------------------------------------------------ slide navigation, like a deck
-  const SLIDES = [...document.querySelectorAll('.step, main > section.sec')];
-  $('tot').textContent = SLIDES.length;
-  let cur = 0;
-  const slideObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { cur = SLIDES.indexOf(e.target); $('cur').textContent = cur + 1; } }), { rootMargin: '-50% 0px -50% 0px' });
-  SLIDES.forEach(el => slideObs.observe(el));
-  const go = k => { cur = Math.max(0, Math.min(SLIDES.length - 1, k)); SLIDES[cur].scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
-  addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea, select, a, button') && e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'PageDown' && e.key !== 'PageUp' || e.target.closest('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;   // sliders keep their arrow keys
-    const k = e.key;
-    if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); go(cur + (e.shiftKey && k === ' ' ? -1 : 1)); }
-    else if (['ArrowUp', 'ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
-    else if (k === 'Home') { e.preventDefault(); go(0); }
-    else if (k === 'End') { e.preventDefault(); go(SLIDES.length - 1); }
-    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
-  });
-  // remote control from /admin/: press R on the display, then the admin connects directly (WebRTC via PeerJS); commands carry the passphrase
-  const KEY_HASH = '93395eb1af486fb449adef70178601e84083f457e8e4ce49a4132b56c64caf65';
-  const PEER_ID = 'dryrooms-30d4f34e5b9c';
-  const local = 'BroadcastChannel' in window ? new BroadcastChannel('dry-rooms-deck') : null;
-  const titleOf = el => (el.querySelector('h1, h2, h3')?.textContent || '').trim();
-  const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  let okKey = null, last = -1; const conns = new Set();
-  const send = m => { m.from = 'deck'; local?.postMessage(m); conns.forEach(c => { try { c.send(m); } catch {} }); };
-  const report = force => { if (!okKey || (!force && cur === last)) return; last = cur; send({ type: 'at', i: cur, titles: SLIDES.map(titleOf) }); };
-  const handle = async m => {
-    if (!m || m.from !== 'admin' || typeof m.k !== 'string') return;
-    if (m.k !== okKey) { if (!crypto.subtle || await sha(m.k) !== KEY_HASH) return; okKey = m.k; }
-    if (m.type === 'go') go(m.i);
-    else if (m.type === 'step') go(cur + m.d);
-    else if (m.type === 'site') document.querySelectorAll(`#p-site button[data-site="${m.site}"], #m-site button[data-site="${m.site}"]`).forEach(b => b.click());
-    else if (m.type === 'hello') report(true);
-  };
-  const toast = msg => { const t = document.createElement('div'); t.textContent = msg; t.style.cssText = 'position:fixed;z-index:70;left:50%;bottom:18px;transform:translateX(-50%);font:12px var(--mono);color:var(--dim);transition:opacity .6s'; document.body.appendChild(t); setTimeout(() => t.style.opacity = 0, 1800); setTimeout(() => t.remove(), 2600); };
-  function listen() {
-    const peer = new Peer(PEER_ID);
-    peer.on('open', () => toast('remote on'));
-    peer.on('connection', c => { c.on('open', () => conns.add(c)); c.on('data', m => handle(m)); c.on('close', () => conns.delete(c)); });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-    peer.on('error', e => { if (e.type === 'unavailable-id') { toast('remote busy, retrying'); peer.destroy(); setTimeout(listen, 4000); } });
-  }
-  // remote stays off until someone presses R on this machine, so other open copies of the site never follow the admin
-  let armed = false;
-  addEventListener('keydown', e => {
-    if (armed || (e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return;
-    armed = true;
-    if (local) local.onmessage = ev => handle(ev.data);
-    const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = listen; sc.onerror = () => toast('remote failed to load'); document.head.appendChild(sc);
-  });
-  let rt; const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { clearTimeout(rt); rt = setTimeout(() => report(), 300); } }), { rootMargin: '-50% 0px -50% 0px' });
-  SLIDES.forEach(el => ro.observe(el));
+<!-- 7 TIERS -->
+<section class="slide" data-notes="We match the cooling to each rack, not the hottest one. Far-fetched ideas, honestly scored. Thermoelectric: the Carnot ceiling between 60 and 35 degrees is 7.5 percent, real devices get about 1 percent, so about half a million dollars a year on a 100 MW site. Underground: UAE ground sits near 28 degrees, a great sink, but boreholes reject about 50 watts per metre, so 10 MW needs about 200 km of them. Immersion we keep as a 2027 option and size the floor for it now.">
+  <span class="brand">COOLSTACK</span><span class="pn">07</span>
+  <p class="eye a" style="--i:0">Cooling, tier by tier</p>
+  <h2 class="a" style="--i:1">Match the cooling to each rack, not the hottest one.</h2>
+  <table class="a" style="--i:2">
+    <tr><th>Tier</th><th>Rack density</th><th>PUE</th><th>Our use</th></tr>
+    <tr><td><span class="pill" style="background:#e9e3d6">Air, adiabatic assist</span></td><td>up to 20 to 40 kW</td><td>1.4 to 1.7</td><td>Storage, network, CPU racks</td></tr>
+    <tr><td><span class="pill" style="background:#d4ece8">Closed-loop liquid</span></td><td>20 to 60 kW</td><td>1.2 to 1.35</td><td>Inference and older GPUs</td></tr>
+    <tr class="hi"><td><span class="pill" style="background:var(--teal);color:#fff">Direct-to-chip cold plates</span></td><td>135 kW today, 600 kW in 2027</td><td>1.1 to 1.2</td><td class="win">Every current GPU rack</td></tr>
+    <tr><td><span class="pill" style="background:#fde7c4">Immersion, 1 and 2 phase</span></td><td>200 to 250 kW</td><td>1.02 to 1.03</td><td>2027+ option, floor sized now</td></tr>
+    <tr><td><span class="pill" style="background:#fbd9c6">In-chip microfluidics</span></td><td>beyond 600 kW</td><td>lab stage</td><td>2030 path, 3× better than cold plates</td></tr>
+    <tr style="color:var(--soft)"><td><span class="pill" style="background:#eee;text-decoration:line-through">Thermoelectric, underground</span></td><td>spot, edge</td><td>n/a</td><td>Checked: about 1% recovery. Cut.</td></tr>
+  </table>
+  <p class="src">Sources: Gigabyte (immersion PUE), Spheron (GB300), Microsoft (microfluidics, Sep 2025). Ranges are CoolStack assumptions.</p>
+</section>
 
-  // ------------------------------------------------------------------ weather and psychrometrics, as analysis/week5/build_weather.py
-  const WX = await fetch('data/weather.json').then(r => r.json());
-  function psat(t) { const K = t + 273.15; return Math.exp(-5.8002206e3 / K + 1.3914993 - 4.8640239e-2 * K + 4.1764768e-5 * K * K - 1.4452093e-8 * K * K * K + 6.5459673 * Math.log(K)); }
-  const wDp = (td, p) => { const e = psat(td); return 0.621945 * e / (p - e); };
-  const wRh = (t, rh, p = 101325) => { const e = rh * psat(t); return 0.621945 * e / (p - e); };
-  const SITE = {};
-  for (const [k, s] of Object.entries(WX)) {
-    const n = s.db.length, db = new Float64Array(n), dp = new Float64Array(n), p = new Float64Array(n), w = new Float64Array(n), md = new Float64Array(n), day = new Uint16Array(n);
-    for (let i = 0; i < n; i++) { db[i] = s.db[i] / 10; dp[i] = s.dp[i] / 10; p[i] = s.p[i]; w[i] = wDp(dp[i], p[i]); md[i] = p[i] / (287.042 * (db[i] + 273.15) * (1 + 1.607858 * w[i])); day[i] = Math.floor(i / 24); }
-    SITE[k] = { name: s.name, n, db, dp, p, w, md, day };
-  }
-  function hourly(site, target, flow) { const S = SITE[site], out = new Float64Array(S.n); for (let i = 0; i < S.n; i++) { const wt = wDp(target, S.p[i]); if (S.w[i] > wt) out[i] = flow * S.md[i] * (S.w[i] - wt); } return out; }
+<!-- 8 BYPRODUCTS -->
+<section class="slide navy" data-notes="This is where our original idea from the term lives: drying Gulf air. Be honest on stage: at Abu Dhabi's tariff of AED 7.84 per cubic metre the harvested water is only worth about 135 thousand dollars a year. We do not sell it as revenue. We sell it as the reason a water-stressed site gets its permit, and it covers about 65 percent of the closed loop's own make-up water. The chiller value is real money: 8.7 million dollars a year.">
+  <span class="brand">COOLSTACK</span><span class="pn">08</span>
+  <p class="eye a" style="--i:0">Waste heat, put to work</p>
+  <h2 class="a" style="--i:1">The chips' 60 °C water makes cooling, and drinking water.</h2>
+  <div class="row" style="flex:1">
+    <div class="card c-heat a" style="--i:2"><p class="tag">Heat → cooling</p><p class="big" style="font-size:88px"><span class="count" data-to="8.7" data-dec="1" data-pre="$" data-suf="M">$8.7M</span></p><p style="font-weight:600;font-size:24px">a year</p><p class="txt">1.43 kW of heat per GPU runs an adsorption chiller. It covers the hottest peak hours; the surplus goes to district cooling.</p></div>
+    <div class="card c-teal a" style="--i:3"><p class="tag">Drying wheel → water</p><p class="big" style="font-size:88px"><span class="count" data-to="174" data-dec="0" data-pre="" data-suf=" m³">174 m³</span></p><p style="font-weight:600;font-size:24px">of water a day</p><p class="txt">MOF desiccant wheels dry humid Gulf air for the air side and harvest the water (stretch value).</p></div>
+    <div class="card c-yel a" style="--i:4"><p class="tag">Licence to operate</p><p class="big" style="font-size:88px"><span class="count" data-to="96" data-dec="0" data-pre="−" data-suf="%">−96%</span></p><p style="font-weight:600;font-size:24px">net water draw</p><p class="txt">924,000 m³ a year for an evaporative site, down to 34,000 m³.</p></div>
+  </div>
+  <p class="src">Sources: Hanikel et al., 2019 (MOF-303 water harvesting); Johnson Controls (adsorption chillers). Stretch values are assumptions, listed in our brief.</p>
+</section>
 
-  // ================================================================== THE 3D SYSTEM, camera driven by the step in view
-  const STEP_LABELS = ['Overview', 'Heat side', 'Air side'];
-  let step = 0;
-  const prog = $('progress');
-  STEP_LABELS.forEach((l, i) => { const b = document.createElement('button'); b.innerHTML = `<span>${l}</span>`; b.setAttribute('aria-label', l); b.addEventListener('click', () => document.querySelector(`.step[data-step="${i}"]`).scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' })); prog.appendChild(b); });
-  const setStepUI = k => prog.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === k));
-  setStepUI(0);
+<!-- 9 MONEY (interactive) -->
+<section class="slide" data-notes="The cost per GPU-hour is dominated by the GPU itself: 1.57 dollars of depreciation. Electricity is only 18 to 23 cents. That is why cooling as a cost-cutter is weak and cooling as a capacity-maker is strong. Drag the price live if the jury asks: below about 2.10 dollars a GPU-hour both sites lose money, and we say so. If the client keeps the same GPU count, the saving is still about 10.4 million dollars a year.">
+  <span class="brand">COOLSTACK</span><span class="pn">09</span>
+  <p class="eye a" style="--i:0">The unit economics · live model</p>
+  <h2 class="a" style="--i:1">Same grid: 26% more GPUs, <span id="mHead">$73.5M</span> more margin.</h2>
+  <div class="row" style="flex:1;gap:56px">
+    <div class="a" style="--i:2;flex:1.3;display:flex;flex-direction:column;gap:22px">
+      <table id="money-t">
+        <tr><th>Per <span id="mMW">100</span> MW grid</th><th class="num">Today · PUE 1.45</th><th class="num">CoolStack · PUE 1.15</th></tr>
+        <tr><td>GPUs the grid can feed</td><td class="num" id="gB">36,782</td><td class="num win" id="gC">46,377</td></tr>
+        <tr><td>Cost per GPU-hour</td><td class="num">$2.10</td><td class="num win">$2.06</td></tr>
+        <tr><td>Revenue a year</td><td class="num" id="rB">$773M</td><td class="num" id="rC">$975M</td></tr>
+        <tr class="hi"><td>Operating margin a year</td><td class="num" id="mB">$232M</td><td class="num win" id="mC">$305M</td></tr>
+      </table>
+      <p style="font-size:20px;color:var(--soft)">GB300-class GPU at 1.875 kW all-in, $55k over 5 years, 80% of hours sold, Abu Dhabi power at $0.078/kWh (ADDC).</p>
+    </div>
+    <div class="a" style="--i:3;flex:1;background:var(--navy);color:var(--sand);border-radius:24px;padding:38px;display:flex;flex-direction:column;gap:24px">
+      <div><div class="row" style="justify-content:space-between;font-size:24px"><span>Price per GPU-hour</span><b id="pV" class="gro" style="font-size:30px;color:var(--yel)">$3.00</b></div><input id="price" type="range" min="1.8" max="4" step="0.1" value="3"></div>
+      <div><div class="row" style="justify-content:space-between;font-size:24px"><span>Grid connection</span><b id="wV" class="gro" style="font-size:30px;color:var(--yel)">100 MW</b></div><input id="mw" type="range" min="50" max="1000" step="50" value="100"></div>
+      <div style="margin-top:auto;border-top:2px solid #2b4259;padding-top:22px"><p style="font-size:22px;color:var(--softd)">Extra margin a year with CoolStack</p><p id="up" class="big" style="font-size:110px;color:var(--heat)">+$73.5M</p><p id="warn" style="font-size:22px;color:var(--yel);min-height:30px"></p><p style="font-size:20px;color:var(--softd)">Break-even: about $2.10 a GPU-hour. Drag the price.</p></div>
+    </div>
+  </div>
+</section>
 
-  (function scene3d() {
-    const canvas = $('scene');
-    let renderer;
-    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-    catch (e) { canvas.insertAdjacentHTML('afterend', '<div class="nogl">3D needs WebGL.</div>'); return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(BG);
-    scene.fog = new THREE.Fog(BG, 16, 38);
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    // a soft bloom so the heat reads as heat; the steel stays matte
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.62); composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+<!-- 10 BUSINESS MODEL -->
+<section class="slide navy" data-notes="One 100 MW client pays 2.5 million dollars up front plus about 2.7 million a year and gains about 73.5 million a year. Fees are under 4 percent of the value. The performance share starts two years after signing, when the site goes live, which is why year 2 revenue looks flat. 1,000 MW by year 3 is one fifth of the Abu Dhabi campus alone. Team grows from 8 to 45 people. Live sites get light-touch audits as a door-opener.">
+  <span class="brand">COOLSTACK</span><span class="pn">10</span>
+  <p class="eye a" style="--i:0">Business model</p>
+  <h2 class="a" style="--i:1">Paid to design, paid again when it works.</h2>
+  <div class="row">
+    <div class="card c-heat a" style="--i:2"><p class="tag">Thermal Roadmap</p><p class="big">$25k/MW</p><p class="txt">Design-stage fee, paid before design freeze</p></div>
+    <div class="card c-yel a" style="--i:3"><p class="tag">Performance share</p><p class="big">3%</p><p class="txt">of the verified margin uplift, for 5 years</p></div>
+    <div class="card c-teal a" style="--i:4"><p class="tag">CoolStack OS</p><p class="big">$5k/MW/yr</p><p class="txt">Chip-to-facility model, updated each NVIDIA launch</p></div>
+  </div>
+  <div class="row a" style="--i:5;flex:1;align-items:flex-end;gap:40px;padding:0 40px">
+    <div style="flex:1;text-align:center"><p class="gro" style="font-size:40px;font-weight:700">$4.5M</p><div class="vbar" style="--i:1;height:68px;background:var(--heat);border-radius:12px 12px 0 0;margin-top:10px"></div><p style="font-size:22px;margin-top:10px;color:var(--softd)">Year 1 · 150 MW signed</p></div>
+    <div style="flex:1;text-align:center"><p class="gro" style="font-size:40px;font-weight:700">$8.25M</p><div class="vbar" style="--i:2;height:124px;background:var(--yel);border-radius:12px 12px 0 0;margin-top:10px"></div><p style="font-size:22px;margin-top:10px;color:var(--softd)">Year 2 · 400 MW</p></div>
+    <div style="flex:1;text-align:center"><p class="gro" style="font-size:40px;font-weight:700;color:var(--teal)">$23.3M</p><div class="vbar" style="--i:3;height:350px;background:var(--teal);border-radius:12px 12px 0 0;margin-top:10px"></div><p style="font-size:22px;margin-top:10px;color:var(--softd)">Year 3 · 1,000 MW</p></div>
+    <div style="flex:1.2;align-self:center;display:flex;flex-direction:column;gap:18px">
+      <div class="card" style="padding:26px"><p class="big" style="font-size:54px;color:var(--yel)">12 days</p><p class="txt">payback for a 100 MW client</p></div>
+      <div class="card" style="padding:26px"><p class="big" style="font-size:54px;color:var(--yel)">&lt;4%</p><p class="txt">of the value we create is our fee</p></div>
+    </div>
+  </div>
+</section>
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // studio reflections for the metal
-    scene.environmentIntensity = 0.32;
-    scene.add(new THREE.HemisphereLight(0x9fb2c4, 0x0b0e11, 0.45));
-    const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(6, 11, 7); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 }); key.shadow.bias = -0.0004; key.shadow.radius = 4; scene.add(key);
-    const rim = new THREE.DirectionalLight(0x8ea4b8, 0.6); rim.position.set(-8, 4, -6); scene.add(rim);
-    const rackGlow = new THREE.PointLight(0xe8774a, 6, 7, 1.6); rackGlow.position.set(-5.2, 1.4, -1.4); scene.add(rackGlow);
-    const wheelGlow = new THREE.PointLight(0xe8774a, 3, 4, 1.8); wheelGlow.position.set(0.8, 2.6, 2.4); scene.add(wheelGlow);
+<!-- 11 COMPETITION -->
+<section class="slide" data-notes="Engineering firms design halls well, but to the chip on sale the day the drawings start. Equipment makers like Vertiv and Schneider design to sell their own kit. NVIDIA publishes reference designs, but they are generic and not tuned to a 45 degree, water-poor site. We are vendor-neutral, we design for the chip after next, and we are paid on the margin we add, so our incentive is the client's.">
+  <span class="brand">COOLSTACK</span><span class="pn">11</span>
+  <p class="eye a" style="--i:0">Who else designs these halls</p>
+  <h2 class="a" style="--i:1">Everyone designs for today's chip. We design for 2030.</h2>
+  <div class="row" style="flex:1">
+    <div class="card a" style="--i:2"><p class="tag" style="color:var(--soft)">Engineering firms</p><h3>Design consultancies</h3><p class="txt">Strong on buildings. Design to the chip on sale when the drawings start.</p><p class="pill" style="background:#eee;align-self:flex-start;margin-top:auto">Paid per drawing</p></div>
+    <div class="card a" style="--i:3"><p class="tag" style="color:var(--soft)">Equipment makers</p><h3>Vertiv, Schneider</h3><p class="txt">Excellent kit. Their design work exists to sell their own racks and chillers.</p><p class="pill" style="background:#eee;align-self:flex-start;margin-top:auto">Paid per unit sold</p></div>
+    <div class="card a" style="--i:4"><p class="tag" style="color:var(--soft)">Chip maker</p><h3>NVIDIA reference designs</h3><p class="txt">Generic templates. Not tuned to 45 °C, humid coast, scarce water.</p><p class="pill" style="background:#eee;align-self:flex-start;margin-top:auto">Free, one size</p></div>
+    <div class="card c-navy a" style="--i:5;outline:5px solid var(--heat);outline-offset:-5px"><p class="tag" style="color:var(--heat)">Us</p><h3 style="color:#fff">CoolStack</h3><p class="txt">Vendor-neutral. Built for the chip after next and the UAE climate.</p><p class="pill" style="background:var(--heat);color:var(--navy);align-self:flex-start;margin-top:auto">Paid on margin we add</p></div>
+  </div>
+</section>
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x0e1216, roughness: 0.95 }));
-    floor.rotation.x = -Math.PI / 2; scene.add(floor);
-    const grid = new THREE.GridHelper(80, 80, 0x1c232a, 0x151a1f); grid.position.y = 0.002; scene.add(grid);
+<!-- 12 UAE -->
+<section class="slide teal" data-notes="Stargate UAE, the 1 GW cluster announced in May 2025 with OpenAI, Oracle, NVIDIA, Cisco and SoftBank, sits inside the 5 GW UAE-US AI campus in Abu Dhabi. Its first 200 MW is commissioning this month. Every phase still to be designed is a CoolStack customer. The peak tariff falls exactly in the hottest hours, which is when our heat-driven chillers earn their keep. Buyers: Khazna and campus developers, hyperscale tenants, sovereign AI halls, and district-cooling operators like Empower and Tabreed for our surplus chilled water.">
+  <span class="brand">COOLSTACK</span><span class="pn">12</span>
+  <p class="eye a" style="--i:0">Why the UAE, why now</p>
+  <h2 class="a" style="--i:1">The hardest climate for the densest chips.</h2>
+  <div class="row">
+    <div class="card a" style="--i:2;color:var(--ink)"><p class="big"><span class="count" data-to="5" data-dec="0" data-pre="" data-suf=" GW">5 GW</span></p><p class="txt">UAE–US AI Campus, Abu Dhabi. First 200 MW commissioning Dec 2026.</p></div>
+    <div class="card a c-heat" style="--i:3"><p class="big">45 °C+</p><p class="txt">Summer heat every site must run through</p></div>
+    <div class="card a c-yel" style="--i:4"><p class="big">+36%</p><p class="txt">Peak power price, 10am to 10pm, June to September</p></div>
+    <div class="card a c-navy" style="--i:5"><p class="big">19.8%</p><p class="txt">of Khazna's cooling water was recycled in 2025. The rest was mostly drinking water.</p></div>
+  </div>
+  <div class="a" style="--i:6;background:rgba(0,0,0,.14);border-radius:20px;padding:28px 36px;font-size:28px;line-height:1.4"><b style="color:var(--yel)">Who buys:</b> Khazna (G42) and new campus developers · hyperscale tenants such as OpenAI and Oracle · sovereign and enterprise AI halls · Empower and Tabreed for our surplus chilled water</div>
+  <p class="src" style="color:#d6efeb">Sources: The National, Khaleej Times (Dec 2026); Khazna ESG report 2025; ADDC tariffs 2025 (27 vs 36.6 fils/kWh).</p>
+</section>
 
-    const metal = (c, r = 0.5, m = 0.55) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-    const heatMat = new THREE.MeshStandardMaterial({ color: 0x2a160d, emissive: 0xe8774a, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.3 });
-    const coolPipe = new THREE.MeshStandardMaterial({ color: 0x252b31, emissive: 0xe8774a, emissiveIntensity: 0.12, roughness: 0.45, metalness: 0.5 });
-    const tmp = new THREE.Object3D();
-    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+<!-- 13 CLOSE -->
+<section class="slide navy" data-notes="Close on the trial: Jensen is right that revenue is power-limited, and that is exactly why the building has to be designed for his 2030 roadmap. Then the ask: one design-stage pilot on a 100 MW phase. We prove the 26 percent on paper before the concrete is poured. Thank you.">
+  <div style="position:absolute;inset:0;background:url(img/wide_dgx.jpg) center/cover;opacity:.18"></div>
+  <div style="position:relative;display:flex;flex-direction:column;gap:44px;justify-content:center;height:100%">
+    <p class="eye a" style="--i:0">The verdict</p>
+    <h1 class="a" style="--i:1;font-size:96px;max-width:1600px">Jensen sets the pace of the chips. <span style="color:var(--heat)">We make sure your building keeps up.</span></h1>
+    <div class="row a" style="--i:2;gap:24px">
+      <div class="card c-heat" style="flex:0 0 auto;padding:28px 36px"><p class="tag">Our ask</p><p style="font-size:30px;font-weight:600">One design-stage pilot on a 100 MW phase</p></div>
+      <div class="card c-teal" style="flex:0 0 auto;padding:28px 36px"><p class="tag">We prove</p><p style="font-size:30px;font-weight:600">+26% GPUs on paper, before the concrete is poured</p></div>
+    </div>
+    <p class="a gro" style="--i:3;font-size:44px;font-weight:700;color:var(--yel)">Thank you.</p>
+  </div>
+</section>
 
-    // AI racks with glowing blade slits
-    const perf = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#1c2228'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#0a0d10'; for (let y = 4; y < 256; y += 8) for (let x = 4 + (y / 8 % 2) * 4; x < 256; x += 8) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); return t; })();
-    const doorMat = new THREE.MeshStandardMaterial({ map: perf, roughness: 0.4, metalness: 0.75, transparent: true, opacity: 0.88 });
-    const tray = new THREE.Group(); tray.position.set(-5.4, 2.62, -2.4); scene.add(tray);
-    [[2.9, 0.03, 0.5, 0, 0, 0], [2.9, 0.12, 0.03, 0, 0.06, 0.24], [2.9, 0.12, 0.03, 0, 0.06, -0.24]].forEach(([w, h, d, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), metal(0x5d6873, 0.4, 0.8)); m.position.set(x, y, z); tray.add(m); });
-    for (let k = 0; k < 6; k++) { const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.8, 8), metal(k % 3 ? 0x20262c : 0x3a4651, 0.6, 0.2)); cb.rotation.z = Math.PI / 2; cb.position.set(0, 0.05, -0.15 + k * 0.06); tray.add(cb); }
-    const slitMat = new THREE.MeshStandardMaterial({ color: 0x1a0d07, emissive: 0xe8774a, emissiveIntensity: 1.4 });
-    const slits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.035, 0.01), slitMat, 54); let si = 0;
-    [-6.3, -5.4, -4.5].forEach(x => {
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.78, 2.2, 1.15), metal(0x1a1f25, 0.42, 0.7)); cab.position.set(x, 1.1, -2.4); scene.add(cab);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 2.0, 0.02), doorMat); door.position.set(x, 1.1, -1.815); scene.add(door);
-      [-0.37, 0.37].forEach(dx => { const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.24, 0.04), metal(0x3a4249, 0.35, 0.85)); post.position.set(x + dx, 1.12, -1.82); scene.add(post); });
-      const man = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.0, 10), heatMat); man.position.set(x + 0.25, 1.1, -2.99); scene.add(man);
-      const man2 = man.clone(); man2.material = coolPipe; man2.position.x = x - 0.25; scene.add(man2);
-      for (let k = 0; k < 18; k++) { tmp.position.set(x, 0.28 + k * 0.1, -1.8); tmp.updateMatrix(); slits.setMatrixAt(si++, tmp.matrix); }
-    });
-    scene.add(slits);
-
-    // plate heat exchanger
-    const hx = new THREE.Group(); hx.position.set(-1.6, 0, -1.3); scene.add(hx);
-    for (let k = 0; k < 14; k++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.62), metal(k % 2 ? 0x8d9aa6 : 0x5d6873, 0.3, 0.85)); pl.position.y = 0.45 + k * 0.065; hx.add(pl); }
-    const hxFrame = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.72), metal(0x2b3138)); hxFrame.position.y = 0.38; hx.add(hxFrame);
-    const hxTop = hxFrame.clone(); hxTop.position.y = 1.37; hx.add(hxTop);
-
-    // hot supply and cooler return pipes
-    const hotA = new THREE.CatmullRomCurve3([V(-5.4, 2.2, -2.4), V(-5.4, 2.75, -2.1), V(-3.4, 2.8, -1.7), V(-1.9, 2.3, -1.3), V(-1.9, 1.45, -1.3)]);
-    const hotB = new THREE.CatmullRomCurve3([V(-1.3, 1.25, -1.3), V(-0.6, 1.9, -0.8), V(0.1, 3.0, 0.4), V(0.8, 3.15, 1.25), V(0.8, 2.85, 1.6)]);
-    const retA = new THREE.CatmullRomCurve3([V(-1.9, 0.5, -1.3), V(-3.2, 0.35, -1.6), V(-5.4, 0.35, -1.9), V(-5.4, 0.2, -2.3)]);
-    const retB = new THREE.CatmullRomCurve3([V(1.2, 2.85, 1.6), V(1.3, 3.25, 1.0), V(0.4, 2.2, -0.6), V(-1.3, 0.6, -1.3)]);
-    [[hotA, heatMat, 0.065], [hotB, heatMat, 0.06], [retA, coolPipe, 0.055], [retB, coolPipe, 0.05]].forEach(([c, m, r]) => scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 90, r, 10), m)));
-
-    // air duct along x
-    const AY = 1.3, AZ = 1.6, X0 = -5.2, X1 = 4.2;
-    const duct = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0x9fb2c4, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide }));
-    duct.position.set((X0 + X1) / 2, AY, AZ); scene.add(duct);
-    const ductEdges = new THREE.LineSegments(new THREE.EdgesGeometry(duct.geometry), new THREE.LineBasicMaterial({ color: 0xb6c3cf, transparent: true, opacity: 0.32 }));
-    ductEdges.position.copy(duct.position); scene.add(ductEdges);
-    for (let k = 0; k < 7; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.5), metal(0x5d6873)); s.position.set(X0, AY - 0.66 + k * 0.22, AZ); s.rotation.z = 0.5; scene.add(s); }
-    const flangeMat = metal(0x6f7b86, 0.35, 0.85);
-    [X0, -4.2, -2.4, 1.8, 3.4, X1].forEach(fx => {
-      [0.78, -0.78].forEach(dy => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.62), flangeMat); f.position.set(fx, AY + dy, AZ); scene.add(f); });
-      [0.78, -0.78].forEach(dz => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.62, 0.06), flangeMat); f.position.set(fx, AY, AZ + dz); scene.add(f); });
-    });
-    const housing = new THREE.Group(); housing.position.set(0.8, AY, AZ); scene.add(housing);
-    [[0.56, 0.1, 2.5, 0, 1.2, 0], [0.56, 0.1, 2.5, 0, -1.2, 0], [0.56, 2.5, 0.1, 0, 0, 1.2], [0.56, 2.5, 0.1, 0, 0, -1.2]].forEach(([w, h, d, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), metal(0x2b3138, 0.45, 0.7)); m.position.set(x, y, z); housing.add(m); });
-    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 16), metal(0x5d6873, 0.4, 0.8)); motor.position.set(0.8, AY - 1.05, AZ + 1.0); scene.add(motor);
-
-    const canvasTex = (draw, size = 256) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g, size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-    const meshTex = canvasTex((g, s) => { g.fillStyle = '#2b3137'; g.fillRect(0, 0, s, s); g.strokeStyle = '#6f7b86'; for (let i = 0; i < s; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke(); } });
-    const fm = metal(0x3a4249), face = new THREE.MeshStandardMaterial({ map: meshTex, roughness: 0.8 });
-    const filt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.42, 1.42), [face, face, fm, fm, fm, fm]); filt.position.set(-3.2, AY, AZ); scene.add(filt);
-    const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 1.36, 1.36), metal(0x9fb2c4, 0.28, 0.9), 22);
-    for (let k = 0; k < 22; k++) { tmp.position.set(-1.65 + k * 0.024, AY, AZ); tmp.updateMatrix(); fins.setMatrixAt(k, tmp.matrix); }
-    scene.add(fins);
-    for (let k = 0; k < 5; k++) { const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 8), metal(0x7d8a96, 0.3, 0.9)); tube.rotation.z = Math.PI / 2; tube.position.set(-1.39, AY - 0.55 + k * 0.28, AZ + 0.7); scene.add(tube); }
-
-    // desiccant wheel turning through a heated sector
-    const hexTex = canvasTex((g, s) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, s, s); g.strokeStyle = '#7b8792'; g.lineWidth = 1.2; const r = 7, h = Math.sqrt(3) * r; for (let y = -h; y < s + h; y += h) for (let x = 0, i = 0; x < s + r; x += 1.5 * r, i++) { const yy = y + (i % 2 ? h / 2 : 0); g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k; g.lineTo(x + r * Math.cos(a), yy + r * Math.sin(a)); } g.closePath(); g.stroke(); } }, 512);
-    const wheelG = new THREE.Group(); wheelG.position.set(0.8, AY, AZ); wheelG.rotation.z = Math.PI / 2; scene.add(wheelG);
-    const faceMat = new THREE.MeshStandardMaterial({ map: hexTex, roughness: 0.7, metalness: 0.2 });
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.42, 72), [metal(0x3a4249, 0.4, 0.75), faceMat, faceMat]); wheelG.add(wheel);
-    const rimRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.035, 10, 90), metal(0x8d9aa6, 0.3, 0.9)); rimRing.rotation.x = Math.PI / 2; wheelG.add(rimRing);
-    wheelG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 20), metal(0x8d9aa6, 0.3, 0.9)));
-    const sectorMat = new THREE.MeshBasicMaterial({ color: 0xe8774a, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
-    [-0.225, 0.225].forEach(dx => { const sec = new THREE.Mesh(new THREE.RingGeometry(0.16, 1.07, 40, 1, Math.PI * 0.25, Math.PI * 0.5), sectorMat); sec.position.set(0.8 + dx, AY, AZ); sec.rotation.y = Math.PI / 2; scene.add(sec); });
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 1.0), metal(0x2b3138)); hood.position.set(0.8, 2.9, AZ); scene.add(hood);
-    const hoodGlow = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 1.02), slitMat); hoodGlow.position.set(0.8, 2.72, AZ); scene.add(hoodGlow);
-
-    // gas-phase filter, pleated
-    const gas = new THREE.Group(); gas.position.set(2.6, AY, AZ); scene.add(gas);
-    for (let k = 0; k < 8; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.36, 0.22), metal(k % 2 ? 0x34433b : 0x2c3a33, 0.85, 0.05)); p.position.set(k % 2 ? 0.06 : -0.06, 0, -0.6 + k * 0.17); p.rotation.y = k % 2 ? 0.5 : -0.5; gas.add(p); }
-    gas.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.46, 1.46), new THREE.MeshStandardMaterial({ color: 0x3a4249, transparent: true, opacity: 0.25, depthWrite: false })));
-
-    // electrical room, cut away, switchgear and coupons inside
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x161b20, roughness: 0.9, side: THREE.DoubleSide });
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.8), wallMat); back.position.set(5.9, 1.4, 0); scene.add(back);
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.8), wallMat); side.rotation.y = -Math.PI / 2; side.position.set(7.6, 1.4, 1.7); scene.add(side);
-    const tileTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#1a2026'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#2c343c'; g.lineWidth = 3; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 2.5); return t; })();
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 3.4), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.75, metalness: 0.2 })); pad.position.set(5.9, 0.03, 1.7); scene.add(pad);
-    const roomEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 2.8, 3.4)), new THREE.LineBasicMaterial({ color: 0xb6c3cf, transparent: true, opacity: 0.22 })); roomEdges.position.set(5.9, 1.4, 1.7); scene.add(roomEdges);
-    const leds = [];
-    [4.75, 5.55, 6.35, 7.1].forEach(x => {
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.95, 0.6), metal(0x7c8892, 0.5, 0.45)); cab.position.set(x, 1.0, 0.4); scene.add(cab);
-      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.8, 0.01), metal(0x3a4249)); seam.position.set(x, 1.0, 0.705); scene.add(seam);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.01), new THREE.MeshBasicMaterial({ color: 0xdfe8f0 })); led.position.set(x - 0.22, 1.75, 0.71); scene.add(led); leds.push(led);
-      const gauge = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), new THREE.MeshBasicMaterial({ color: 0x0e1216 })); gauge.position.set(x + 0.15, 1.6, 0.71); scene.add(gauge);
-    });
-    const coupon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.02), metal(0xb87a52, 0.35, 0.9)); coupon.position.set(7.58, 1.6, 2.2); coupon.rotation.y = -Math.PI / 2; scene.add(coupon);
-    const coupon2 = coupon.clone(); coupon2.material = metal(0xc9ced3, 0.25, 0.95); coupon2.position.z = 2.45; scene.add(coupon2);
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0x9fb2c4, transparent: true, opacity: 0.05, depthWrite: false })); neck.position.set(X1 + 0.3, AY, AZ); scene.add(neck);
-
-    scene.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
-    wheel.castShadow = true;
-    // particles: dusty outside air that is cleaned and dried along the duct, and hot water in the loop
-    const NA = 900, air = new Float32Array(NA * 3), airCol = new Float32Array(NA * 3), seed = new Float32Array(NA * 3);
-    for (let i = 0; i < NA; i++) { seed[i * 3] = -9.5 + Math.random() * 16.9; seed[i * 3 + 1] = Math.random(); seed[i * 3 + 2] = Math.random(); }
-    const airGeo = new THREE.BufferGeometry(); airGeo.setAttribute('position', new THREE.BufferAttribute(air, 3)); airGeo.setAttribute('color', new THREE.BufferAttribute(airCol, 3));
-    scene.add(new THREE.Points(airGeo, new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false })));
-    const cDust = new THREE.Color(0x9a836b), cAir = new THREE.Color(0x8fa3b5), cDry = new THREE.Color(0xeef3f7), c = new THREE.Color();
-    const NH = 160, hot = new Float32Array(NH * 3), hotT = new Float32Array(NH);
-    for (let i = 0; i < NH; i++) hotT[i] = Math.random();
-    const hotGeo = new THREE.BufferGeometry(); hotGeo.setAttribute('position', new THREE.BufferAttribute(hot, 3));
-    scene.add(new THREE.Points(hotGeo, new THREE.PointsMaterial({ color: 0xffa27a, size: 0.07, transparent: true, opacity: 0.95, depthWrite: false })));
-    const pv = new THREE.Vector3();
-    function updateFlow(dt, t) {
-      for (let i = 0; i < NA; i++) {
-        let x = seed[i * 3] += dt * (seed[i * 3] > X1 ? 0.55 : 1.15);
-        if (x > 7.4) x = seed[i * 3] = -9.5;
-        const u = seed[i * 3 + 1], v = seed[i * 3 + 2];
-        let y, z;
-        if (x < X0) { const s = Math.min(1, (X0 - x) / 4); y = Math.max(0.08, AY + (u - 0.5) * (1.3 + 2.4 * s) + Math.sin(t * 0.6 + i) * 0.25 * s); z = AZ + (v - 0.5) * (1.3 + 3.2 * s) + Math.cos(t * 0.5 + i * 1.7) * 0.3 * s; }
-        else if (x <= X1 + 0.3) { y = AY + (u - 0.5) * 1.3; z = AZ + (v - 0.5) * 1.3; }
-        else { const s = Math.min(1, (x - X1 - 0.3) / 1.5); y = AY + (u - 0.5) * (1.3 + s) - 0.2 * s; z = AZ + (v - 0.5) * (1.3 + 1.4 * s) - 0.4 * s; }
-        air[i * 3] = x; air[i * 3 + 1] = y; air[i * 3 + 2] = z;
-        if (x < -3.2) c.copy(cDust); else if (x < 0.8) c.copy(cAir); else c.copy(cDry);
-        airCol[i * 3] = c.r; airCol[i * 3 + 1] = c.g; airCol[i * 3 + 2] = c.b;
-      }
-      airGeo.attributes.position.needsUpdate = true; airGeo.attributes.color.needsUpdate = true;
-      for (let i = 0; i < NH; i++) { hotT[i] = ((hotT[i] + dt * 0.16) % 1 + 1) % 1; (i % 2 ? hotA : hotB).getPointAt(hotT[i], pv); hot[i * 3] = pv.x; hot[i * 3 + 1] = pv.y; hot[i * 3 + 2] = pv.z; }
-      hotGeo.attributes.position.needsUpdate = true;
-    }
-
-    // labels pinned to 3D anchors
-    const LAB = [
-      { p: V(-5.4, 2.55, -2.4), t: 'AI racks, 55 to 65 °C', s: [0, 1], hot: 1 },
-      { p: V(-1.6, 1.55, -1.3), t: 'heat exchanger', s: [1], hot: 1 },
-      { p: V(-5.2, 2.15, AZ), t: 'outside air', s: [0, 2] },
-      { p: V(-3.2, 2.15, AZ), t: 'filters', s: [2] },
-      { p: V(-1.4, 2.15, AZ), t: 'cooling coil', s: [2] },
-      { p: V(0.8, 3.15, AZ), t: 'desiccant wheel', s: [0, 2], hot: 1 },
-      { p: V(2.6, 2.15, AZ), t: 'gas-phase filter', s: [2] },
-      { p: V(5.9, 2.95, 1.7), t: 'electrical room', s: [0, 2] },
-    ];
-    const labBox = $('labels');
-    LAB.forEach(l => { l.el = document.createElement('div'); l.el.className = 'lab' + (l.hot ? ' hot' : ''); l.el.textContent = l.t; labBox.appendChild(l.el); });
-
-    const CAM = [
-      { p: V(8.4, 7.0, 14.6), t: V(-0.4, 1.0, 0.3) },
-      { p: V(0.4, 5.4, 4.6), t: V(-3.0, 0.9, -1.6) },
-      { p: V(7.0, 5.4, 12.8), t: V(2.6, 1.2, 1.2) },
-    ];
-    let mobile = false;
-    const aim = k => { const w = CAM[k]; return { p: mobile ? w.t.clone().add(w.p.clone().sub(w.t).multiplyScalar(1.45)) : w.p, t: w.t }; };
-    const camPos = CAM[0].p.clone(), camTgt = CAM[0].t.clone();
-    function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; mobile = w < 860; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.fov = mobile ? 48 : 38;
-      if (mobile) camera.clearViewOffset(); else camera.setViewOffset(w, h, -w * 0.17, 0, w, h);   // frame the scene right of the text column
-      camera.updateProjectionMatrix(); }
-    new ResizeObserver(resize).observe(canvas); resize();
-    { const a = aim(0); camPos.copy(a.t).add(a.p.clone().sub(a.t).multiplyScalar(RM ? 1 : 1.9)); }   // dolly in on load
-    const mouse = { x: 0, y: 0 };
-    addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; }, { passive: true });
-
-    const proj = new THREE.Vector3();
-    function placeLabels() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const tb = document.querySelector(`.step[data-step="${step}"] .txt`)?.getBoundingClientRect();
-      LAB.forEach(l => { proj.copy(l.p).project(camera); const sx = (proj.x * 0.5 + 0.5) * w, sy = (-proj.y * 0.5 + 0.5) * h; const vis = l.s.includes(step) && proj.z < 1 && sx > 40 && sx < w - 140 && sy > 110 && sy < h * (mobile ? 0.55 : 0.92) && !(tb && sx > tb.left - 90 && sx < tb.right + 90 && sy > tb.top - 30 && sy < tb.bottom + 40); l.el.classList.toggle('on', vis); l.el.style.transform = `translate(${(proj.x * 0.5 + 0.5) * w}px, ${(-proj.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`; });
-    }
-    let running = false, last = 0, t = 0;
-    function frame(now) {
-      if (!running) return;
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;   // rAF time can trail performance.now()
-      const a = aim(step), k = 1 - Math.pow(0.0025, dt);        // frame-rate independent ease toward the waypoint
-      camPos.lerp(a.p, k); camTgt.lerp(a.t, k);
-      camera.position.set(camPos.x + mouse.x * 0.6 + (step === 0 ? Math.sin(t * 0.12) * 0.9 : 0), camPos.y - mouse.y * 0.35, camPos.z);
-      camera.lookAt(camTgt);
-      wheel.rotation.y += dt * 0.35;
-      slitMat.emissiveIntensity = 1.25 + Math.sin(t * 2.1) * 0.15;
-      leds.forEach((l, i) => l.visible = Math.sin(t * 1.3 + i * 1.7) > -0.6);
-      updateFlow(dt, t); placeLabels();
-      composer.render();
-      requestAnimationFrame(frame);
-    }
-    function still() { const a = aim(step); camPos.copy(a.p); camTgt.copy(a.t); camera.position.copy(camPos); camera.lookAt(camTgt); updateFlow(0, 0); placeLabels(); composer.render(); }
-    updateFlow(0, 0);
-    new IntersectionObserver(es => es.forEach(e => {
-      if (RM) { if (e.isIntersecting) still(); return; }
-      if (e.isIntersecting && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-      else if (!e.isIntersecting) running = false;
-    })).observe($('story'));
-    const stepObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { step = +e.target.dataset.step; setStepUI(step); if (RM) still(); } }), { rootMargin: '-48% 0px -48% 0px' });
-    document.querySelectorAll('.step').forEach(s => stepObs.observe(s));
-    if (RM) still();
-  })();
-
-  // ================================================================== PROBLEM: every hour on a psychrometric chart
-  const PW = 760, PH = 470, pm = { l: 40, r: 14, t: 14, b: 32 };
-  const px = d3.scaleLinear().domain([8, 50]).range([pm.l, PW - pm.r]);
-  const py = d3.scaleLinear().domain([0, 32]).range([PH - pm.b, pm.t]);
-  const psyC = $('psy-c'), psyS = d3.select('#psy-s'), psyBox = $('psy');
-  let site1 = 'abu-dhabi', drawn = 0, praf = null, delaunay = null;
-  const sizeC = () => { const r = devicePixelRatio || 1; psyC.width = Math.round(psyBox.clientWidth * r); psyC.height = Math.round(psyBox.clientHeight * r); };
-  function dots(upto) {
-    const S = SITE[site1], ctx = psyC.getContext('2d'), sx = psyC.width / PW, sy = psyC.height / PH;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, psyC.width, psyC.height); ctx.setTransform(sx, 0, 0, sy, 0, 0);
-    for (let i = 0; i < Math.min(upto, S.n); i++) { ctx.globalAlpha = S.dp[i] > 15 ? 0.85 : 0.3; ctx.fillStyle = season(S.day[i]); ctx.fillRect(px(S.db[i]) - 0.8, py(S.w[i] * 1000) - 0.8, 1.7, 1.7); }
-    ctx.globalAlpha = 1;
-  }
-  (function axes() {
-    const g = psyS.append('g');
-    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${PH - pm.b})`).call(d3.axisBottom(px).ticks(8).tickSize(-(PH - pm.t - pm.b)).tickFormat(d => d + '°')).call(a => a.select('.domain').remove());
-    g.append('g').attr('class', 'axis').attr('transform', `translate(${pm.l},0)`).call(d3.axisLeft(py).ticks(6).tickSize(-(PW - pm.l - pm.r))).call(a => a.select('.domain').remove());
-    g.append('text').attr('x', PW - pm.r).attr('y', PH - 4).attr('text-anchor', 'end').attr('fill', DIM).style('font-size', '11px').text('outside temperature, °C');
-    g.append('text').attr('x', pm.l + 6).attr('y', pm.t + 12).attr('fill', DIM).style('font-size', '11px').text('moisture, g/kg');
-    const ln = d3.line().x(d => px(d[0])).y(d => py(d[1]));
-    g.append('path').attr('d', ln(d3.range(8, 34.1, 0.5).map(t => [t, wRh(t, 1) * 1000]))).attr('fill', 'none').attr('stroke', MUTED).attr('stroke-width', 1.2);
-    g.append('path').attr('d', ln(d3.range(8, 41.1, 0.5).map(t => [t, wRh(t, 0.6) * 1000]))).attr('fill', 'none').attr('stroke', TEXT).attr('stroke-width', 1).attr('stroke-dasharray', '4 4').attr('opacity', 0.7);
-    g.append('text').attr('x', px(40.6)).attr('y', py(wRh(40.6, 0.6) * 1000) - 6).attr('text-anchor', 'end').attr('fill', TEXT).style('font-size', '11px').text('60 % RH');
-    const w15 = wDp(15, 101325) * 1000;
-    g.append('line').attr('x1', px(15)).attr('x2', PW - pm.r).attr('y1', py(w15)).attr('y2', py(w15)).attr('stroke', HEAT).attr('stroke-width', 1.2);
-    g.append('text').attr('x', PW - pm.r - 4).attr('y', py(w15) - 7).attr('text-anchor', 'end').attr('fill', HEAT).style('font-size', '11px').style('font-weight', 600).text('dew point above 15 °C');
-    g.append('rect').attr('x', px(18)).attr('y', py(w15)).attr('width', px(27) - px(18)).attr('height', py(0) - py(w15)).attr('fill', 'rgba(182,195,207,0.06)').attr('stroke', STEEL).attr('stroke-width', 1);
-  })();
-  function text1() {
-    const S = SITE[site1]; let hi = 0; for (let i = 0; i < S.n; i++) if (S.dp[i] > 15) hi++;
-    $('p-sub').innerHTML = `humid hours a year`;
-    countTo($('p-hours'), hi, 1200);
-  }
-  function animDots(ms) { if (praf) cancelAnimationFrame(praf); const n = SITE[site1].n; if (RM || !ms) { drawn = n; dots(n); return; } const t0 = performance.now(); (function tick(now) { const p = Math.min(1, (now - t0) / ms); drawn = Math.round(n * (1 - Math.pow(1 - p, 2))); dots(drawn); if (p < 1) praf = requestAnimationFrame(tick); })(t0); }
-  const buildD = () => { const S = SITE[site1]; delaunay = d3.Delaunay.from(d3.range(S.n), i => px(S.db[i]), i => py(S.w[i] * 1000)); };
-  psyBox.addEventListener('mousemove', ev => { if (!delaunay || drawn < SITE[site1].n) return; const r = psyBox.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * PW, y = (ev.clientY - r.top) / r.height * PH, i = delaunay.find(x, y), S = SITE[site1]; if (Math.hypot(px(S.db[i]) - x, py(S.w[i] * 1000) - y) > 14) return hideTip(); showTip(`<b>${dateOf(i)}</b><div class="m">${S.db[i].toFixed(1)} °C, dew point ${S.dp[i].toFixed(1)} °C, ${Math.round(psat(S.dp[i]) / psat(S.db[i]) * 100)} % RH</div>`, ev); });
-  psyBox.addEventListener('mouseleave', hideTip);
-  new ResizeObserver(() => { sizeC(); dots(drawn); }).observe(psyBox);
-  sizeC(); buildD();
-  onceIn(psyBox, () => { animDots(2200); text1(); });
-  document.querySelectorAll('#p-site button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('#p-site button').forEach(x => x.classList.toggle('on', x === b)); site1 = b.dataset.site; buildD(); animDots(800); text1(); }));
-
-  // ================================================================== EVIDENCE
-  function scaleChart() {
-    const W = 1240, H = 170, m = { l: 10, r: 10 };
-    const svg = d3.select('#scale').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
-    const x = d3.scaleLinear().domain([20, 130]).range([m.l, W - m.r]), y0 = 92;
-    const grad = svg.append('defs').append('linearGradient').attr('id', 'tg');
-    grad.append('stop').attr('offset', '0%').attr('stop-color', '#2a333c'); grad.append('stop').attr('offset', '100%').attr('stop-color', HEAT);
-    svg.append('rect').attr('x', x(20)).attr('y', y0 - 4).attr('width', x(130) - x(20)).attr('height', 8).attr('rx', 4).attr('fill', 'url(#tg)').attr('opacity', 0.35);
-    [20, 40, 60, 80, 100, 120].forEach(t => svg.append('text').attr('x', x(t)).attr('y', y0 + 36).attr('text-anchor', 'middle').attr('fill', DIM).style('font-family', 'Geist Mono').style('font-size', '14px').text(t + ' °C'));
-    const loop = svg.append('rect').attr('x', x(55)).attr('y', y0 - 16).attr('width', RM ? x(65) - x(55) : 0).attr('height', 32).attr('rx', 4).attr('fill', HEAT);
-    svg.append('text').attr('x', x(60)).attr('y', y0 - 30).attr('text-anchor', 'middle').attr('fill', HEAT).style('font-size', '20px').style('font-weight', 600).text('AI loop');
-    svg.append('line').attr('x1', x(121)).attr('x2', x(121)).attr('y1', y0 - 22).attr('y2', y0 + 18).attr('stroke', TEXT).attr('stroke-width', 3);
-    svg.append('text').attr('x', x(121)).attr('y', y0 - 30).attr('text-anchor', 'end').attr('fill', TEXT).style('font-size', '20px').style('font-weight', 600).text('dryers today');
-    svg.append('line').attr('x1', x(50)).attr('x2', x(50)).attr('y1', y0 - 10).attr('y2', y0 + 10).attr('stroke', STEEL).attr('stroke-width', 2);
-    svg.append('text').attr('x', x(49)).attr('y', y0 - 30).attr('text-anchor', 'end').attr('fill', STEEL).style('font-size', '16px').text('desiccants work from 50 °C');
-    if (!RM) loop.transition().duration(1100).ease(d3.easeCubicOut).attr('width', x(65) - x(55)).attr('x', x(55));
-  }
-  onceIn($('scale'), scaleChart);
-
-  // ================================================================== PRIOR ART
-  const ART = [
-    { n: 'Southeast Univ. patent', y0: 2010, lane: 'Patent', ref: 44, d: 'Transformer oil regenerates a desiccant for a substation. Abandoned.' },
-    { n: 'iDataCool', y0: 2012, lane: 'Production', ref: 41, d: 'Adsorption chiller idles below 55 °C.' },
-    { n: 'Takasago patent', y0: 2014, lane: 'Patent', ref: 36, d: 'Hot-aisle exhaust dries office air. No product found.' },
-    { n: 'LRZ CooLMUC-2', y0: 2016, y1: 2024, lane: 'Production', ref: 40, d: 'Adsorption chillers for nine years. The successor dropped them.' },
-    { n: 'Purdue bench', y0: 2019, y1: 2020, lane: 'Bench and lab', ref: 37, d: 'Held its target 4.5 h, then saturated.' },
-    { n: 'Velte-Schäfer model', y0: 2024, lane: 'Model', ref: 42, d: 'Output halves from 55 to 45 °C driving heat.' },
-    { n: 'Huang et al.', y0: 2025, lane: 'Bench and lab', ref: 38, d: 'Removed 1.99 to 2.94 g/kg against 7.00 for a heat pump.' },
-    { n: 'Lee et al.', y0: 2026, lane: 'Bench and lab', ref: 39, d: 'One simulated rack, dried condenser air.', up: 1 },
-    { n: 'Pinggao patent', y0: 2026, lane: 'Patent', ref: 45, d: 'Transformer heat into switch rooms, no desiccant.' },
-    { n: 'Hyperscaler pilot', y0: 2026.3, lane: 'Production', ref: 46, d: 'Liquid desiccant, vendor figures only.', pending: 1 },
-  ];
-  const LANES = ['Patent', 'Bench and lab', 'Model', 'Production'];
-  function timeline() {
-    const W = 1240, H = 290, m = { l: 110, r: 20, t: 10, b: 30 };
-    const svg = d3.select('#tl').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
-    const x = d3.scaleLinear().domain([2009, 2027.2]).range([m.l, W - m.r]), y = d3.scaleBand().domain(LANES).range([m.t, H - m.b]).padding(0.1);
-    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(9).tickFormat(d3.format('d')).tickSize(-(H - m.t - m.b))).call(a => a.select('.domain').remove());
-    LANES.forEach(l => { svg.append('text').attr('x', 0).attr('y', y(l) + y.bandwidth() / 2).attr('dy', '0.35em').attr('fill', MUTED).style('font-size', '12px').text(l); svg.append('line').attr('x1', 0).attr('x2', W - m.r).attr('y1', y(l) + y.bandwidth()).attr('y2', y(l) + y.bandwidth()).attr('stroke', LINE); });
-    svg.append('line').attr('x1', x(2026.76)).attr('x2', x(2026.76)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', HEAT).attr('stroke-width', 1.5);
-    svg.append('text').attr('x', x(2026.76) - 8).attr('y', m.t + 12).attr('text-anchor', 'end').attr('fill', HEAT).style('font-size', '11px').style('font-weight', 600).text('this work');
-    const items = []; d3.group(ART, a => a.lane).forEach((arr, lane) => arr.forEach((a, i) => items.push({ ...a, yy: y(lane) + y.bandwidth() * (arr.length > 2 ? (i % 2 ? 0.7 : 0.32) : 0.5) })));
-    const g = svg.selectAll('g.a').data(items).join('g').attr('opacity', RM ? 1 : 0).style('cursor', 'help');
-    g.filter(d => d.y1).append('rect').attr('x', d => x(d.y0)).attr('y', d => d.yy - 3).attr('width', d => x(d.y1) - x(d.y0)).attr('height', 6).attr('rx', 3).attr('fill', STEEL).attr('opacity', 0.45);
-    g.append('circle').attr('cx', d => x(d.y0)).attr('cy', d => d.yy).attr('r', 5.5).attr('fill', d => d.pending ? BG : TEXT).attr('stroke', TEXT).attr('stroke-width', 1.5).attr('stroke-dasharray', d => d.pending ? '2 2' : null);
-    g.append('text').attr('x', d => d.y0 > 2023 ? x(d.y0) - 12 : x(d.y1 || d.y0) + 12).attr('y', d => d.yy - (d.up ? 14 : 0)).attr('dy', '0.35em').attr('text-anchor', d => d.y0 > 2023 ? 'end' : 'start').attr('fill', TEXT).style('font-size', '12px').text(d => d.n);
-    bindTip(g, d => `<b>${d.n}</b> ${d.y1 ? d.y0 + ' to ' + d.y1 : Math.floor(d.y0)} [${d.ref}]<div class="m">${d.d}</div>`);
-    if (!RM) g.transition().delay((d, i) => i * 110).duration(500).attr('opacity', 1);
-  }
-  onceIn($('tl'), timeline);
-  // ================================================================== COST MODEL
-  const TARIFF = { 'abu-dhabi': 0.366, dubai: 0.44 };
-  const TARIFF_NOTE = { 'abu-dhabi': 'Abu Dhabi industrial peak, secondary source', dubai: 'DEWA 0.38 plus 0.06 fuel surcharge' };
-  const VEND = [{ n: 'Condair DA', lo: 1.21, hi: 1.58 }, { n: 'Munters MCD100', v: 1.28 }, { n: 'Munters MX2 80', v: 1.30 }, { n: 'DST Recusorb', lo: 1.39, hi: 1.50 }, { n: 'Bry-Air FFB', v: 1.43 }, { n: 'Munters DEW-1125', v: 1.76 }];
-  const TABLE2 = { 'abu-dhabi': { 15: 32286, 10: 55038 }, dubai: { 15: 41346, 10: 66139 } };
-  const M = { site: 'abu-dhabi' };
-  const flowFrom = v => { const f = 1000 * Math.pow(50, v / 100); return f < 5000 ? Math.round(f / 100) * 100 : Math.round(f / 500) * 500; };
-  const pct = v => (v - 1.15) / 0.65 * 100;
-  function read() { M.dp = +$('m-dp').value; M.flow = flowFrom(+$('m-flow').value); M.e = 1.30; M.tar = TARIFF[M.site]; M.dt = 10; M.head = 100; M.eff = 50; }   // the paper's pump case
-  function compute() {
-    const h = hourly(M.site, M.dp, M.flow); let water = 0, peak = 0, peakI = 0; const months = new Array(12).fill(0);
-    for (let i = 0; i < h.length; i++) { water += h[i]; if (h[i] > peak) { peak = h[i]; peakI = i; } months[monthOfDay(SITE[M.site].day[i])] += h[i]; }
-    const kwh = water * M.e, aed = kwh * M.tar, regenKW = peak * M.e, mdot = regenKW / (4.186 * M.dt), pumpW = mdot / 1000 * M.head * 1000 / (M.eff / 100), pumpKWh = pumpW * 8760 / 1000;
-    return { h, water, peak, peakI, months, kwh, aed, lo: water * 1.21 * M.tar, hi: water * 1.76 * M.tar, regenKW, pumpW, pumpKWh, pumpAED: pumpKWh * M.tar, ratio: kwh / pumpKWh, ceil: 3 * aed };
-  }
-  function months(R, animate) {
-    const box = d3.select('#months'); let svg = box.select('svg'); const W = 600, H = 220, m = { l: 40, r: 6, t: 18, b: 22 };
-    if (svg.empty()) { svg = box.append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'ya axis'); svg.append('g').attr('class', 'bars'); svg.append('g').attr('class', 'xa axis'); }
-    const x = d3.scaleBand().domain(MONTHS).range([m.l, W - m.r]).padding(0.28), y = d3.scaleLinear().domain([0, d3.max(R.months) * 1.15 || 1]).nice().range([H - m.b, m.t]);
-    svg.select('.ya').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format('~s'))).call(a => a.select('.domain').remove());
-    svg.select('.xa').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSize(0)).call(a => a.select('.domain').remove());
-    const data = R.months.map((v, i) => ({ m: MONTHS[i], v })), mx = d3.max(R.months), dur = animate && !RM ? 800 : 200;
-    const b = svg.select('.bars').selectAll('g').data(data).join(en => { const g = en.append('g'); g.append('rect').attr('rx', 2).attr('y', y(0)).attr('height', 0); g.append('text').attr('text-anchor', 'middle').style('font-size', '10px').style('font-family', 'Geist Mono').attr('fill', MUTED); return g; });
-    b.select('rect').attr('x', d => x(d.m)).attr('width', x.bandwidth()).attr('fill', d => d.v === mx ? HEAT : d3.interpolateRgb('#2a333c', '#9aa7b3')(d.v / (mx || 1))).transition().duration(dur).delay((d, i) => animate && !RM ? i * 45 : 0).ease(d3.easeCubicOut).attr('y', d => y(d.v)).attr('height', d => y(0) - y(d.v));
-    b.select('text').attr('x', d => x(d.m) + x.bandwidth() / 2).text(d => d.v >= 1000 ? f1(d.v / 1000) + 't' : Math.round(d.v)).transition().duration(dur).attr('y', d => y(d.v) - 5);
-    bindTip(b, d => `<b>${d.m}</b> ${fmt(Math.round(d.v))} kg<div class="m">${Math.round(d.v / R.water * 100)} % of the year</div>`);
-  }
-  const strip = $('strip'), sctx = strip.getContext('2d');
-  function stripDraw(R) {
-    const img = sctx.createImageData(365, 24), mx = R.peak || 1, lo = d3.rgb('#151b21');
-    for (let i = 0; i < R.h.length; i++) { const d = Math.floor(i / 24), hr = i % 24, col = R.h[i] > 0 ? d3.rgb(d3.interpolateRgb('#3a4651', HEAT)(Math.sqrt(R.h[i] / mx))) : lo, o = (hr * 365 + d) * 4; img.data[o] = col.r; img.data[o + 1] = col.g; img.data[o + 2] = col.b; img.data[o + 3] = 255; }
-    sctx.putImageData(img, 0, 0);
-    $('strip-scale').innerHTML = `<i style="background:#151b21;border:1px solid #2a333c"></i>dry <i style="background:linear-gradient(90deg,#3a4651,${HEAT});margin-left:10px"></i>${f1(R.peak)} kg/h`;
-  }
-  let lastR = null;
-  strip.addEventListener('mousemove', ev => { if (!lastR) return; const r = strip.getBoundingClientRect(), d = Math.min(364, Math.floor((ev.clientX - r.left) / r.width * 365)), hr = Math.min(23, Math.floor((ev.clientY - r.top) / r.height * 24)), i = d * 24 + hr, S = SITE[M.site]; showTip(`<b>${dateOf(i)}</b><div class="m">${S.db[i].toFixed(1)} °C, dew point ${S.dp[i].toFixed(1)} °C</div><div>${lastR.h[i] > 0 ? f2(lastR.h[i]) + ' kg/h' : 'already dry'}</div>`, ev); });
-  strip.addEventListener('mouseleave', hideTip);
-  function run(animate = false) {
-    read(); const R = compute(); lastR = R;
-    $('m-dp-v').textContent = M.dp.toFixed(1) + ' °C'; $('m-flow-v').textContent = fmt(M.flow) + ' m³/h';
-    // scale: the report's per-1,000 m3/h result, times 1,000 m3/h of outside air per MW, times 1,000 MW (Stargate UAE)
-    const per = R.aed / M.flow * 1000, gw = per * 1000;
-    let up = 0; const h10 = hourly(M.site, 10, 1000); for (let i = 0; i < h10.length; i++) up += h10[i];
-    up *= 1.76 * M.tar * 1000;
-    countTo($('o-aed'), gw, animate ? 900 : 0, v => (v / 1e6).toFixed(1) + ' M');
-    $('o-up').innerHTML = `AED ${(up / 1e6).toFixed(1)} M<small>10 °C dew point, least efficient dryer</small>`;
-    $('o-per').textContent = `AED ${fmt(Math.round(per))}`;
-    $('o-w').textContent = `${fmt(Math.round(R.water))} kg`;
-    const t2 = TABLE2[M.site][M.dp], ok = M.flow === 1000 && t2 && Math.abs(R.water - t2) / t2 < 0.001;
-    $('o-match').classList.toggle('off', !ok);
-    $('o-match').textContent = ok ? `= report, ${fmt(t2)} kg per 1,000 m³/h` : '';
-    months(R, animate); stripDraw(R);
-  }
-  function reset() { M.site = 'abu-dhabi'; document.querySelectorAll('#m-site button').forEach(b => b.classList.toggle('on', b.dataset.site === M.site)); $('m-dp').value = 15; $('m-flow').value = 0; }
-  ['m-dp', 'm-flow'].forEach(id => $(id).addEventListener('input', () => run()));
-  document.querySelectorAll('#m-site button').forEach(b => b.addEventListener('click', () => { M.site = b.dataset.site; document.querySelectorAll('#m-site button').forEach(x => x.classList.toggle('on', x === b)); run(); }));
-  tipOn($('o-assume'), '<b>Why 1,000 m³/h per MW</b><br><span class="m">The report gives savings per 1,000 m³/h because real site airflow is unknown. 1 MW of air-cooled IT moves about 250,000 m³/h of air, so 1,000 m³/h of outside air into the electrical rooms is under 0.5 % of that.</span>');
-  reset(); run(false);
-  onceIn($('months'), () => run(true));
-
-  // ================================================================== DEMAND TEST
-  const RISKS = [
-    { n: 'Operator demand', f: 'ASHRAE limits, G1 warranties, filtration already sold', x: 'no Gulf incident or spend figure', t: 'interviews, coupons', hi: 1 },
-    { n: 'They allow loop access', f: 'LRZ ran heat-driven chillers nine years', x: 'operator risk aversion', t: 'interviews' },
-    { n: 'It pays back per MW', f: 'tariffs, the PUE gap', x: 'no Gulf measurement', t: 'coupons, vendor quote' },
-    { n: 'Spare air per rack', f: 'air-cooled supplies and networking per rack', x: 'unmeasured, sets market size', t: 'interviews', hi: 1 },
-    { n: 'Buyers are reachable', f: 'a few operators decide', x: 'student access untested', t: 'response rate' },
-    { n: 'Regulation rewards it', f: 'rating system in drafting', x: 'rules unpublished', t: 'desk follow-up' },
-  ];
-  if ($('risks')) RISKS.filter(r => r.hi).forEach(r => { const d = document.createElement('div'); d.className = 'risk rv spot' + (r.hi ? ' hi' : ''); d.addEventListener('pointermove', e => { const q = d.getBoundingClientRect(); d.style.setProperty('--mx', (e.clientX - q.left) + 'px'); d.style.setProperty('--my', (e.clientY - q.top) + 'px'); }); d.innerHTML = `<h4>${r.n}</h4>`; tipOn(d, `<b>for</b> <span class="m">${r.f}</span><br><b>against</b> <span class="m">${r.x}</span>`); $('risks').appendChild(d); reveal(d); });
-
-  </script>
+</div>
+<div id="prog"></div><div id="notes"></div><div id="hint">← → move · N notes · F fullscreen</div>
+<script>
+const S=[...document.querySelectorAll('.slide')], stage=document.getElementById('stage'), notes=document.getElementById('notes');
+let cur=0;
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${k})`}
+addEventListener('resize',fit);fit();
+function count(el){const to=+el.dataset.to,d=+el.dataset.dec,p=el.dataset.pre,s=el.dataset.suf,t0=performance.now();
+  const f=t=>{const x=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-x,3);el.textContent=p+(to*e).toFixed(d)+s;if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function go(n){n=Math.max(0,Math.min(S.length-1,n));S[cur].classList.remove('on');cur=n;const s=S[n];
+  void s.offsetWidth;s.classList.add('on');history.replaceState(null,'','#'+(n+1));
+  document.getElementById('prog').style.width=((n+1)/S.length*100)+'%';
+  notes.innerHTML='<b>Slide '+(n+1)+'</b> · '+(s.dataset.notes||'');
+  s.querySelectorAll('.count').forEach(el=>setTimeout(()=>count(el),700));
+  if(s.querySelector('#dots'))dots();}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);
+  else if(e.key==='n'||e.key==='N')notes.style.display=notes.style.display==='block'?'none':'block';
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+stage.addEventListener('click',e=>{if(e.target.closest('input'))return;go(cur+(e.clientX>innerWidth/3?1:-1))});
+// dots: 1 dot = 100 GPUs
+let dotT=0;function dots(){const c=document.getElementById('dots'),x=c.getContext('2d'),cols=29,B=368,C=464,r=5.6,gx=c.width/cols,gy=gx;const id=++dotT,t0=performance.now();
+  const f=t=>{if(id!==dotT)return;x.clearRect(0,0,c.width,c.height);const k=Math.min(1,(t-t0)/2200);const n=Math.floor(k*C);
+    for(let i=0;i<n;i++){const cx=(i%cols)*gx+gx/2,cy=Math.floor(i/cols)*gy+gy/2;x.fillStyle=i<B?'#B9C7D6':'#F4B942';x.beginPath();x.arc(cx,cy,r+(i>=B?1.4:0),0,7);x.fill()}
+    if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+// live money model (CoolStack unit_economics.py): GPUs = MW*1000/(PUE*1.875); margin = GPUs*(price-cph)*8760*0.8
+const fmt=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(Math.abs(v)<100?1:0)+'M';
+function money(){const p=+price.value,mw=+document.getElementById('mw').value;
+  const gB=mw*1000/(1.45*1.875),gC=mw*1000/(1.15*1.875),h=8760*0.8/1e6;
+  const rB=gB*p*h,rC=gC*p*h,mB=gB*(p-14722.12/7008)*h,mC=gC*(p-14440.69/7008)*h,d=mC-mB;
+  pV.textContent='$'+p.toFixed(2);wV.textContent=mw+' MW';mMW.textContent=mw;
+  gBe.textContent=Math.round(gB).toLocaleString();gCe.textContent=Math.round(gC).toLocaleString();
+  rBe.textContent=fmt(rB);rCe.textContent=fmt(rC);mBe.textContent=fmt(mB);mCe.textContent=fmt(mC);
+  up.textContent=(d>=0?'+':'')+fmt(d);mHead.textContent=fmt(d);
+  warn.textContent=p<2.11?'Below ~$2.10 a GPU-hour, every GPU loses money. We say so.':''}
+const gBe=document.getElementById('gB'),gCe=document.getElementById('gC'),rBe=document.getElementById('rB'),rCe=document.getElementById('rC'),mBe=document.getElementById('mB'),mCe=document.getElementById('mC');
+price.oninput=money;document.getElementById('mw').oninput=money;money();
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
 </body>
 </html>
