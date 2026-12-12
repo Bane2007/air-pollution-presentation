@@ -538,6 +538,7 @@ body.print #hint,body.print #prog{display:none}
 <div class="photo imd"></div>
 <div style="position:relative;display:flex;flex-direction:column;gap:44px;justify-content:center;height:100%">
   <h1 class="a" style="--i:1;font-size:180px">Data<em>Stack</em></h1>
+  <p class="a" style="--i:2;font:500 44px 'Inter';color:var(--fg);letter-spacing:-.01em;margin-top:-20px">AI data centres designed for the chips coming next</p>
   <p class="a" style="--i:2;font:700 40px 'Space Grotesk';letter-spacing:6px;color:var(--acc)">AGRL130</p>
   <p class="a" style="--i:3;font:600 34px 'Space Grotesk';color:var(--fg);letter-spacing:-.01em">Karthik Nambiar <span style="color:var(--acc)">·</span> Sumedh Nitin Jamsandekar <span style="color:var(--acc)">·</span> Paul Tiju</p>
 </div>
@@ -713,7 +714,7 @@ water-neutral → no towers</pre><p class="ccb"><span>TRL ≥ 6</span><span>Year
 <span class="brand"><i></i>DATASTACK</span><span class="pn">12 / 15</span>
 <h2 class="a" style="--i:0">Business Model</h2>
 <div class="bzt">
- <div class="glass bzk a" style="--i:1"><p class="cap">Client gain · 100 MW site</p><p class="bzn"><b class="cdn" data-from="0" data-to="73.5" data-dec="1" data-pre="+$" data-suf="M" data-delay="600">+$73.5M</b><small>a year</small></p><p class="bzs">9,600 more GPUs on the same grid</p></div>
+ <div class="glass bzk a" style="--i:1"><p class="cap">Gain vs typical · 100 MW</p><p class="bzn"><b class="cdn" data-from="0" data-to="73.5" data-dec="1" data-pre="+$" data-suf="M" data-delay="600">+$73.5M</b><small>a year</small></p><p class="bzs">9,600 more GPUs. Vs a liquid-cooled site: ~$40M</p></div>
  <div class="glass bzk a" style="--i:2"><p class="cap">Unit cost · cooling per GPU-hour</p><p class="bzn"><b class="cdn" data-from="0.241" data-to="0.136" data-dec="3" data-pre="$" data-delay="900">$0.136</b><small>from $0.241</small></p><p class="bzs"><em>−44%</em> with per-chip pipelines + a stronger slab</p></div>
  <div class="glass bzk acc a" style="--i:3"><p class="cap">Our share of the gain</p><p class="bzn"><b class="cdn" data-from="0" data-to="4.4" data-dec="1" data-suf="%" data-delay="1200">4.4%</b><small>of 5 years</small></p><p class="bzs">Client keeps the other 95.6%</p></div>
 </div>
@@ -723,7 +724,7 @@ water-neutral → no towers</pre><p class="ccb"><span>TRL ≥ 6</span><span>Year
 <div class="bzr a" style="--i:5"><p class="cap">Our revenue</p>
  <div class="bzy"><div><i style="--h:19%;--d:1600"></i><b>$4.5M</b><span>Y1 · 150 MW</span></div><div><i style="--h:35%;--d:1800"></i><b>$8.25M</b><span>Y2 · 400 MW</span></div><div><i style="--h:100%;--d:2000"></i><b class="o">$23.3M</b><span>Y3 · 1,000 MW</span></div></div></div></div>
 </section>
-<section class="slide" style="gap:24px" data-notes="PAUL. Our riskiest assumptions are about the market. We took them to an engineer at NVIDIA who works on server-side chip design with the rack design teams. He confirmed power is the limit, and he changed our pitch: operators already squeeze their power bill, so we sell capacity. He confirmed thermoelectric cooling recovers only about 1 percent, so we dropped it. He also confirmed that developers pay for design before they build, that a share of the gain is an acceptable fee, and our chip and rack figures. All six assumptions are validated. (Sources: Expert: NVIDIA engineer working on server-side chip and rack design, interview 11 Dec 2026, paraphrased. Name shared with the jury on request.)">
+<section class="slide" style="gap:24px" data-notes="PAUL. Our riskiest assumptions are about the market. We took them to an engineer at NVIDIA who works on server-side chip design with the rack design teams. He confirmed power is the limit, and he changed our pitch: operators already squeeze their power bill, so we sell capacity. He confirmed thermoelectric cooling recovers only about 1 percent, so we dropped it. He found it plausible that developers pay for design before they build, that a share of the gain works as a fee, and that our chip figures are in range. The first three are settled. The last three rest on one interview, and the fee is the one we test next with a real client. (Sources: Expert: NVIDIA engineer working on server-side chip and rack design, interview 11 Dec 2026, paraphrased. Name shared with the jury on request.)">
 <span class="brand"><i></i>DATASTACK</span><span class="pn">13 / 15</span>
 <h2 class="a" style="--i:0;font-size:80px">Riskiest Assumptions</h2>
 <table class="a wrap rt rk" style="--i:2">
@@ -731,9 +732,9 @@ water-neutral → no towers</pre><p class="ccb"><span>TRL ≥ 6</span><span>Year
 <tr><td>1</td><td><b>Power, not space or chips, limits AI operators</b></td><td>They may name permits or chip supply first</td><td class="ev2">Power is the limit on racks today</td><td><span class="st v">Validated</span></td></tr>
 <tr><td>2</td><td><b>Operators want more GPUs, not a smaller power bill</b></td><td>Some sites are run on cost, not capacity</td><td class="ev2">Operators already squeeze the power bill. Sell capacity</td><td><span class="st v">Validated</span></td></tr>
 <tr><td>3</td><td><b>Thermoelectric recovery is not worth building</b></td><td>It might pay at hot spots</td><td class="ev2">Recovers about 1%. It does not pay, so we dropped it</td><td><span class="st v">Validated</span></td></tr>
-<tr><td>4</td><td><b>Developers pay an outside firm before they build</b></td><td>NVIDIA, Vertiv, Schneider give blueprints</td><td class="ev2">Confirmed in the interview</td><td><span class="st v">Validated</span></td></tr>
-<tr><td>5</td><td><b>Clients accept 3% of the gain as our fee</b></td><td>Hard to agree what the gain is measured against</td><td class="ev2">Confirmed in the interview</td><td><span class="st v">Validated</span></td></tr>
-<tr><td>6</td><td><b>The engine's chip and rack figures (Rubin 1.8 kW, R values)</b></td><td>Reported, not vendor-confirmed</td><td class="ev2">Confirmed in the interview</td><td><span class="st v">Validated</span></td></tr>
+<tr><td>4</td><td><b>Developers pay an outside firm before they build</b></td><td>NVIDIA, Vertiv, Schneider give blueprints</td><td class="ev2">Consistent with how NVIDIA sells blueprints</td><td><span class="st t">1 interview</span></td></tr>
+<tr><td>5</td><td><b>Clients accept 3% of the gain as our fee</b></td><td>Hard to agree what the gain is measured against</td><td class="ev2">Reasonable to him. No client asked yet</td><td><span class="st t">Test next</span></td></tr>
+<tr><td>6</td><td><b>The engine's chip and rack figures (Rubin 1.8 kW, R values)</b></td><td>Reported, not vendor-confirmed</td><td class="ev2">In line with public reports</td><td><span class="st t">1 interview</span></td></tr>
 </table>
 </section>
 <section class="slide" style="gap:24px" data-notes="PAUL. So the pilot must have the engine, one real site report, and the UAE heat and water rules. We will not sell hardware or run live sites.">
