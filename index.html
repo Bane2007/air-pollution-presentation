@@ -144,6 +144,29 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 .ep.hero{font-size:48px;padding:22px 28px;background:linear-gradient(160deg,var(--acc),#B8401A);border:0;color:#fff;box-shadow:0 0 70px rgba(255,106,43,.4)}
 .pb{display:grid;grid-template-columns:330px 1fr 110px;gap:24px;align-items:center;font-size:24px}
 .pb .hbar{height:26px}.pb b{font:700 30px 'Space Grotesk';text-align:right}
+.wrap td{white-space:normal;vertical-align:top;line-height:1.3}
+.rt{font-size:25px}.rt th{font-size:16px;padding:12px 14px}.rt td{padding:16px 14px}
+.rt td:first-child{font:700 26px 'Space Grotesk';color:var(--acc)}.rt td b{font-weight:600;color:var(--fg)}
+.rt td.ev2{color:#C3CAD4}.rt td.pass{font:700 26px 'Space Grotesk';color:var(--acc)}
+.qq{display:flex;flex-direction:column;gap:8px;padding-top:24px;border-top:1px solid var(--line)}
+.qq .q1{font:700 38px 'Space Grotesk';line-height:1.12;letter-spacing:-.01em}
+.qq .q2{font-size:23px;color:var(--mut)}
+.sbar{display:flex;height:56px;border-radius:8px;overflow:hidden}
+.sbar div{height:100%}
+.ct{font-size:25px}.ct td{padding:13px 14px}.ct th{font-size:16px;padding:10px 14px}
+.yes{color:var(--cool);font-weight:700}.nox{color:#6B7482}.unk{color:var(--mut)}
+.mos{flex:1;padding:30px 32px;display:flex;flex-direction:column;gap:16px}
+.mos ul{margin:0;padding-left:30px;display:flex;flex-direction:column;gap:26px;font-size:34px;line-height:1.2}
+.mos .cap{font-size:30px}
+body.print *,body.print *::before,body.print *::after{animation-duration:1ms!important;animation-delay:0s!important;transition:none!important}
+body.print #hint,body.print #prog{display:none}
+
+.gridbar{display:flex;height:84px;border-radius:12px;overflow:hidden;gap:4px}
+.gridbar .hbar{height:84px;border-radius:0;display:flex;align-items:center;padding-left:26px;font:700 30px 'Space Grotesk';white-space:nowrap}
+.gridbar .gpu{background:#E9ECF1;color:#0A0B0D}
+.gridbar .waste{background:repeating-linear-gradient(135deg,var(--acc) 0 14px,#C9501F 14px 28px);color:#fff}
+.q1x{font:700 50px 'Space Grotesk';line-height:1.15;letter-spacing:-.01em}
+.vouch{display:inline-flex;gap:10px;font-size:22px;color:var(--cool);border:1px solid rgba(86,199,217,.35);border-radius:99px;padding:10px 22px}
 </style>
 </head>
 <body>
@@ -159,7 +182,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 </section>
 <section class="slide" data-notes="Jensen made three big moves at GTC 2025. We annotated them the way chess players do. Move 1, a new rack every year, is a blunder for anyone who owns a building: the building lasts 14 years, so today's hall is stranded after one refresh. Move 2, the more you buy the more you make, is an inaccuracy: below about 2.10 dollars a GPU-hour, buying more GPUs loses money. Move 3, we are now a power-limited industry, is brilliant. Revenue follows the power you have. That is our whole business.">
 <div class="jph" style="background-image:url(img/p_jensen.jpg)"></div>
-<span class="pn">02 / 14</span>
+<span class="pn">02 / 15</span>
 <div class="jr">
   <p class="a jk" style="--i:0">GTC 2025 · annotated</p>
   <h2 class="a" style="--i:0;font-size:110px">Jensen's Moves</h2>
@@ -170,29 +193,23 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 <div class="ev a" style="--i:1"><div class="evw"></div><span class="evl">+4.0</span></div>
 <p class="src" style="left:auto;right:128px;text-align:right">Jensen Huang, NVIDIA GTC 2025 keynote</p>
 </section>
-<section class="slide" data-notes="The decisions that matter are made once, before the concrete is poured: pipe sizes, floor loading, busway, where heat goes. After that, every change means shutting down racks that earn money every hour. Retrofitting an air hall for liquid later costs about 6 million dollars per megawatt in work and downtime; designing it in costs about 1.5 million. Those two figures are our estimates.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">03 / 14</span>
-<h2 class="a" style="--i:0">Chips vs Buildings</h2>
-<div class="row" style="flex:1;gap:80px">
-  <div style="flex:1.1;display:flex;flex-direction:column;justify-content:center;gap:40px">
-    <div class="a" style="--i:2"><div class="lbl"><span>Building</span><b>14 yrs</b></div><div class="bar hbar" style="--i:2;width:100%;background:#E9ECF1"></div></div>
-    <div class="a" style="--i:3"><div class="lbl"><span>GPU</span><b>5 yrs</b></div><div class="bar hbar" style="--i:3;width:35.7%;background:var(--acc)"></div></div>
-    <div class="a" style="--i:4"><div class="lbl"><span>New NVIDIA chip</span><b>every 1 to 2 yrs</b></div><div class="bar hbar" style="--i:4;width:10.7%;background:var(--cool)"></div></div>
-  </div>
-  <div class="a glass" style="--i:3;flex:1;padding:40px 44px;display:flex;flex-direction:column">
-    <p class="cap">Power per rack</p>
-    <div class="cols">
-      <div><b>40 kW</b><div class="vbar" style="--i:1;height:60px"></div><span>2022</span></div>
-      <div><b>120 kW</b><div class="vbar" style="--i:2;height:180px"></div><span>2024</span></div>
-      <div><b>135 kW</b><div class="vbar" style="--i:3;height:202px"></div><span>2025</span></div>
-      <div><b style="color:var(--acc)">600 kW</b><div class="vbar hot" style="--i:4;height:430px"></div><span>2027</span></div>
-    </div>
-  </div>
+<section class="slide" data-notes="Now the problem itself. Start with the problem in other people's words. Jensen Huang said at GTC in March 2025 that AI revenue is limited by power: a site can only earn from the GPUs it can feed. Satya Nadella said in November 2025 that Microsoft has chips sitting in inventory it cannot plug in, because it is short of power and buildings. And three days ago the CEO of Khazna, the company building Stargate UAE, said AI needs land, power and cooling, and people to keep it running. Put together: power is the cap, and every watt the building spends on cooling is a watt the GPUs cannot sell. In numbers: a typical UAE hall runs at PUE 1.45, so of every 100 megawatts the grid supplies, 31 go to cooling and overhead instead of GPUs.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">03 / 15</span>
+<h2 class="a" style="--i:0">The Problem</h2>
+<p class="a lede" style="--i:1;margin-top:-26px;color:var(--fg)">AI sites run out of power before they run out of chips.</p>
+<div class="a glass" style="--i:2;padding:32px 40px;display:flex;flex-direction:column;gap:16px">
+  <p class="cap">Where 100 MW of grid power goes · typical hall at PUE 1.45</p>
+  <div class="gridbar"><div class="hbar gpu" style="--i:2;width:69%">69 MW reaches the GPUs</div><div class="hbar waste" style="--i:4;width:31%">31 MW cooling</div></div>
 </div>
-<p class="src">Epoch AI; Tom's Hardware (NVIDIA Rubin Ultra, 2027).</p>
+<div class="row" style="flex:1">
+  <div class="glass card a" style="--i:4;justify-content:space-between"><p class="q1x">“A bunch of chips sitting in inventory that I can't plug in.”</p><p class="sm">Satya Nadella, CEO, Microsoft · Nov 2025</p></div>
+  <div class="glass card a" style="--i:5;justify-content:space-between"><p class="q1x">“AI needs more than advanced chips. It needs land, power, cooling.”</p><p class="sm">Hassan Alnaqbi, CEO, Khazna (Stargate UAE) · 8 Dec 2026</p></div>
+</div>
+<p class="src">TechCrunch, 3 Nov 2025 · Khaleej Times, 8 Dec 2026 · Uptime Institute 2025</p>
 </section>
-<section class="slide" data-notes="PUE is facility power divided by IT power. The global average is stuck at 1.54 (Uptime Institute 2025); hyperscalers run 1.10 to 1.15. With a fixed 100,000 kW connection and 1.875 kW per GPU all-in, PUE 1.45 feeds 36,782 GPUs and 1.15 feeds 46,377. Each dot is 100 GPUs; the yellow ones are the 9,595 extra GPUs selling hours on the same grid. Saving power is worth 4 cents an hour. Making room for more GPUs is worth 73.5 million dollars a year.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">04 / 14</span>
+
+<section class="slide" data-notes="PUE is facility power divided by IT power. The global average is stuck at 1.54 (Uptime Institute 2025). Hyperscalers run 1.10 to 1.15. With a fixed 100,000 kW connection and 1.875 kW per GPU all-in, PUE 1.45 feeds 36,782 GPUs and 1.15 feeds 46,377. Each dot is 100 GPUs. The orange ones are the 9,595 extra GPUs selling hours on the same grid. Saving power is worth 4 cents an hour. Making room for more GPUs is worth 73.5 million dollars a year.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">04 / 15</span>
 <h2 class="a" style="--i:0">Power, Not Space</h2>
 <div class="row" style="flex:1;gap:70px">
   <div class="a glass" style="--i:2;flex:1.35;padding:30px 34px;display:flex;flex-direction:column;gap:14px">
@@ -206,48 +223,79 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
     <div class="a" style="--i:5;opacity:.5"><p class="big" style="font-size:72px">$0.04</p><p class="sm">saved per GPU-hour on power</p></div>
   </div>
 </div>
-<p class="src">PUE 1.45 to 1.15 on 100 MW. Uptime Institute 2025; CoolStack model.</p>
+<p class="src">Against a typical air-assisted hall at PUE 1.45 (our assumption, global average 1.54 per Uptime Institute 2025). CoolStack model.</p>
 </section>
-<section class="slide" data-notes="Our riskiest assumptions are about how racks are actually built and cooled, so we tested them with someone who builds them: an engineer at NVIDIA who works on the GPUs that go into server racks and works with the people who design the racks. He asked us not to name him publicly; we are happy to share who he is with the jury after the pitch. These are his points in our words. Note the cross: he told us thermoelectric cooling does not pay at data-center scale, and our own numbers on the next slides agree. Point 5 is the one that changed our pitch: operators already optimise cooling hard, so we do not sell a better fan. We sell more GPUs on the same grid.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">05 / 14</span>
-<h2 class="a" style="--i:0">Expert Check</h2>
-<div class="grid2" style="flex:1"><div class="ck ok a" style="--i:2"><span class="ic">✓</span><p>Each chip sets its own cooling need</p></div><div class="ck no a" style="--i:3"><span class="ic">✕</span><p>Thermoelectric cooling costs too much</p></div><div class="ck ok a" style="--i:4"><span class="ic">✓</span><p>Air cooling has reached its limit</p></div><div class="ck ch a" style="--i:5"><span class="ic">↻</span><p>Operators already save power. We sell capacity.</p></div><div class="ck ok a" style="--i:6"><span class="ic">✓</span><p>Chips slow down near 100 °C</p></div><div class="ck q a" style="--i:7"><span class="ic">?</span><p>Will developers pay before building? Our pilot tests it.</p></div></div>
-<div class="legend a" style="--i:9"><span class="ok">✓ confirmed</span><span class="no">✕ dropped</span><span class="ch">↻ changed our pitch</span><span class="q">? to test</span></div>
-<p class="src">Interview, 11 Dec 2026. Paraphrased. Name shared with the jury on request.</p>
-</section>
-<section class="slide" data-notes="In this course an MVP is proof that the market wants it, not proof that the pipes work. Our cheapest proof is the live calculator plus ten operator conversations, in four weeks, for under AED 5,000. Why trust four students? We do not out-research Khazna. We are independent of vendors, our model is open, and we are paid on results: if we are wrong, the client loses nothing.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">06 / 14</span>
-<h2 class="a" style="--i:0">MVP Test</h2>
-<p class="a lede" style="--i:1;margin-top:-26px">4 weeks · under AED 5,000 · proves people will pay</p>
-<div class="mvp">
-  <div class="mh a" style="--i:2"><span>We assume</span><span>We test</span><span>Pass if</span></div>
-  <div class="mr a" style="--i:3"><b>Power limits them, not space</b><span>10 operator interviews</span><em>7 of 10</em></div>
-  <div class="mr a" style="--i:4"><b>They pay for independent design</b><span>Free “can this hall take Rubin?” check</span><em>3 quotes, 1 LOI</em></div>
-  <div class="mr a" style="--i:5"><b>A 3% share is acceptable</b><span>Flat fee vs fee plus share</span><em>Half pick share</em></div>
+<section class="slide" data-notes="Unit cost first. One GB300-class GPU-hour costs about 2.10 dollars to produce. 1.57 of that is the GPU itself wearing out over five years. The building is about 21 cents, upkeep 9 cents, power and water about 23 cents. Better cooling only moves the power slice, by about 4 cents an hour. So we do not sell a smaller power bill. On the right, cost per kilowatt of each cooling option: the cheapest option that can physically hold a 135 kW GB300 rack is single-phase cold plates. Air and rear-door coolers cannot hold the rack at all. The capex figures are our assumptions from the engine.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">05 / 15</span>
+<h2 class="a" style="--i:0">Cost per GPU-Hour</h2>
+<div class="row" style="flex:1;gap:64px">
+  <div class="a" style="--i:2;flex:1.2;display:flex;flex-direction:column;justify-content:center;gap:34px">
+    <div><div class="lbl"><span>Typical hall</span><b>$2.10</b></div><div class="sbar"><div style="width:71.4%;background:#4A5361"></div><div style="width:9.5%;background:#8C96A5"></div><div style="width:4.0%;background:#56C7D9"></div><div style="width:10.6%;background:#FF6A2B"></div></div></div>
+    <div><div class="lbl"><span>CoolStack hall</span><b style="color:var(--acc)">$2.06</b></div><div class="sbar"><div style="width:71.4%;background:#4A5361"></div><div style="width:10.9%;background:#8C96A5"></div><div style="width:4.5%;background:#56C7D9"></div><div style="width:8.1%;background:#FF6A2B"></div></div></div>
+    <div class="legend" style="font-size:22px;flex-wrap:wrap;gap:28px"><span><i class="dot" style="background:#4A5361"></i>GPU wear $1.57</span><span><i class="dot" style="background:#8C96A5"></i>Building</span><span><i class="dot" style="background:#56C7D9"></i>Upkeep</span><span><i class="dot" style="background:#FF6A2B"></i>Power and water</span></div>
+    <p style="font:700 40px 'Space Grotesk';line-height:1.15">Cooling moves 4 cents of a $2.10 hour.<br><span style="color:var(--acc)">The money is in fitting more GPUs.</span></p>
+  </div>
+  <div class="a glass" style="--i:3;flex:1;padding:34px 36px;display:flex;flex-direction:column;gap:18px">
+    <p class="cap">Cooling options, cost per kW</p>
+    <table class="ct">
+      <tr><th>Option</th><th class="num">Max rack</th><th class="num">$ per kW</th><th class="num">GB300 rack</th></tr>
+      <tr><td>Room air</td><td class="num">20 kW</td><td class="num">$1,500</td><td class="num nox">too small</td></tr>
+      <tr><td>Rear-door cooler</td><td class="num">60 kW</td><td class="num">$2,200</td><td class="num nox">too small</td></tr>
+      <tr class="hi"><td>Cold plates</td><td class="num">250 kW</td><td class="num">$2,600</td><td class="num yes">fits, cheapest</td></tr>
+      <tr><td>Two-phase plates</td><td class="num">300 kW</td><td class="num">$3,200</td><td class="num">fits</td></tr>
+      <tr><td>Two-phase immersion</td><td class="num">250 kW</td><td class="num">$4,500</td><td class="num nox">no rack SKU</td></tr>
+    </table>
+  </div>
 </div>
+<p class="src">CoolStack model (unit_economics.py) and engine data (data.py). Cost per kW and rack limits are our assumptions. GB300 rack about 135 kW.</p>
+</section>
+<section class="slide" data-notes="These are our riskiest assumptions, and they are about the market, not the engineering. For each one: why it could be wrong, what evidence we have so far, the test, and the pass mark. All four tests together take four weeks and under 5,000 dirhams. Our expert is an engineer at NVIDIA who works on the GPUs that go into server racks. He asked not to be named publicly, we can share his name with the jury after the pitch. He confirmed number 1 and changed number 4 for us: operators already save power hard, so we sell capacity, not a smaller bill. Number 2 is the one we fear most, because NVIDIA, Vertiv and Schneider already hand out design blueprints.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">06 / 15</span>
+<h2 class="a" style="--i:0;font-size:80px">Riskiest Assumptions</h2>
+<p class="a lede" style="--i:1;margin-top:-30px;font-size:30px">About the market, not the pipes. Our MVP is four tests: 4 weeks, under AED 5,000.</p>
+<table class="a wrap rt" style="--i:2">
+<tr><th>#</th><th style="width:20%">We assume</th><th style="width:20%">Could be wrong because</th><th style="width:22%">Evidence so far</th><th style="width:20%">Test</th><th>Pass if</th></tr>
+<tr><td>1</td><td><b>Power, not space or chips, limits AI operators</b></td><td>They may name permits or chip supply first</td><td class="ev2">Huang, Nadella, Khazna quotes. Expert agreed</td><td>10 operator interviews: “What limits your next phase?”</td><td class="pass">7 of 10 say power</td></tr>
+<tr><td>2</td><td><b>Developers pay an outside firm before they build</b></td><td>NVIDIA, Vertiv and Schneider give design blueprints. Big builders design in-house</td><td class="ev2">Not tested yet</td><td>Free “can this hall take Rubin?” check for 5 developers</td><td class="pass">3 ask for a quote, 1 letter of intent</td></tr>
+<tr><td>3</td><td><b>Clients accept 3 % of the extra margin as our fee</b></td><td>Hard to agree what the gain is measured against</td><td class="ev2">Not tested yet</td><td>Offer a flat fee or a fee plus share</td><td class="pass">Half pick the share</td></tr>
+<tr><td>4</td><td><b>Operators want more GPUs, not a smaller power bill</b></td><td>Some sites are cost-driven, not capacity-driven</td><td class="ev2">Expert: operators already save power, sell capacity</td><td>Both offers in the same 10 interviews</td><td class="pass">6 of 10 pick capacity</td></tr>
+</table>
+<p class="src">Expert: NVIDIA engineer, interview 11 Dec 2026, paraphrased, name shared with the jury on request.</p>
 </section>
 <section class="slide" data-notes="This is our implication graph. Read every arrow as forces. The three inputs on the left are fixed: the chip, the grid and the UAE climate. The chip forces liquid cooling, which gives us 60 degree water. That hot water plus the UAE climate forces heat-driven chillers and drying wheels. Those push PUE down to 1.15, and the fixed grid turns that into 46,377 GPUs. When NVIDIA launches a new chip, only the chip box changes and we re-run the rest.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">07 / 14</span>
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">07 / 15</span>
 <h2 class="a" style="--i:0">How We Design</h2>
 <div class="gx a" style="--i:1" id="g1"></div>
-<p class="src">Each arrow means “forces”. A new chip changes one box; we re-run the rest.</p>
+<p class="src">Each arrow means “forces”. A new chip changes one box, we re-run the rest.</p>
 </section>
-<section class="slide" data-notes="This is the tech under the pitch. Read left to right: site, chips and policy set the constraints; the constraints rule out cooling options, shown struck through; each option needs a plant; everything lands in one cost. 16 chips, 13 cooling pipelines, 7 shared plants. For a 600-rack GB300 hall in Abu Dhabi it picks cold plates at 40 degrees plus seawater and dry coolers, PUE 1.145, within 0.03 of the same hall in Norway. It overruled our hand design: 45 degree water would throttle GB300s by 2.5 percent, so it runs 40. Our money model assumed 1.15, so the 73.5 million is conservative.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">08 / 14</span>
+<section class="slide" style="gap:24px" data-notes="This is the tech under the pitch. Read left to right: site, chips and policy set the constraints. The constraints rule out cooling options, shown struck through. Each option needs a plant. Everything lands in one cost. 16 chips, 13 cooling pipelines, 7 shared plants. For a 600-rack GB300 hall in Abu Dhabi it picks cold plates at 40 degrees plus seawater and dry coolers, PUE 1.145, within 0.03 of the same hall in Norway. It overruled our hand design: 45 degree water would throttle GB300s by 2.5 percent, so it runs 40. Our money model assumed 1.15, so the 73.5 million is conservative.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">08 / 15</span>
 <h2 class="a" style="--i:0">The Engine</h2>
+<p class="a lede" style="--i:1;margin-top:-20px;font-size:26px">Give it the chips, the site and the rules. It strikes out what cannot work and picks the cheapest mix, in under a second.</p>
 <div class="eflow"><div class="ec a" style="--i:2"><p class="cap">Inputs</p><span class="ep ">Site</span><span class="ep ">Chips</span><span class="ep ">Policy</span></div><span class="ea a" style="--i:2">→</span><div class="ec a" style="--i:3"><p class="cap">Rules</p><span class="ep ">Rack kW</span><span class="ep ">Headroom</span><span class="ep ">Floor</span><span class="ep dim">329 rules</span></div><span class="ea a" style="--i:3">→</span><div class="ec a" style="--i:4"><p class="cap">13 cooling options</p><span class="ep x">Air</span><span class="ep x">Rear door</span><span class="ep on">Cold plates 40 °C</span><span class="ep ">Two-phase</span><span class="ep x">Immersion</span><span class="ep fut">Microfluidics</span></div><span class="ea a" style="--i:4">→</span><div class="ec a" style="--i:5"><p class="cap">7 plants</p><span class="ep on">Seawater</span><span class="ep on">Dry coolers</span><span class="ep ">Adsorption</span><span class="ep x">Towers</span></div><span class="ea a" style="--i:5">→</span><div class="ec a" style="--i:6"><p class="cap">Result</p><span class="ep hero">PUE 1.145</span></div></div>
-<div class="glass a" style="--i:6;padding:30px 40px;display:flex;flex-direction:column;gap:14px"><p class="cap">PUE, lower is better · 1.0 = perfect</p><div class="pb a" style="--i:6"><span>Global average</span><div><div class="hbar" style="--i:4;width:90.0%;background:#3A424E"></div></div><b style="">1.540</b></div><div class="pb a" style="--i:7"><span>UAE baseline</span><div><div class="hbar" style="--i:5;width:75.0%;background:#3A424E"></div></div><b style="">1.450</b></div><div class="pb a" style="--i:8"><span>Abu Dhabi, engine</span><div><div class="hbar" style="--i:6;width:24.2%;background:var(--acc)"></div></div><b style="color:var(--acc)">1.145</b></div><div class="pb a" style="--i:9"><span>Norway, same hall</span><div><div class="hbar" style="--i:7;width:19.8%;background:#8C96A5"></div></div><b style="">1.119</b></div></div>
+<div class="glass a" style="--i:6;padding:30px 40px;display:flex;flex-direction:column;gap:14px"><p class="cap">PUE, lower is better · 1.0 = perfect</p><div class="pb a" style="--i:6"><span>Global average</span><div><div class="hbar" style="--i:4;width:90.0%;background:#3A424E"></div></div><b style="">1.540</b></div><div class="pb a" style="--i:7"><span>Typical hall (assumed)</span><div><div class="hbar" style="--i:5;width:75.0%;background:#3A424E"></div></div><b style="">1.450</b></div><div class="pb a" style="--i:8"><span>Abu Dhabi, engine</span><div><div class="hbar" style="--i:6;width:24.2%;background:var(--acc)"></div></div><b style="color:var(--acc)">1.145</b></div><div class="pb a" style="--i:9"><span>Norway, same hall</span><div><div class="hbar" style="--i:7;width:19.8%;background:#8C96A5"></div></div><b style="">1.119</b></div></div>
+</section>
+<section class="slide" data-notes="MoSCoW for the pilot. Must: the engine for NVIDIA and AMD racks, a report of GPU count and PUE for one real site, and the UAE heat and water rules. Should: sizing the heat-driven chillers, a water balance, and the free Rubin check we use as our sales test. Could: the drying wheel that harvests water, the microfluidics option for 2028, and a client version of the live calculator. Won't, for now: we do not sell or install hardware, we do not run live sites, and we dropped thermoelectric cooling after the expert interview.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">09 / 15</span>
+<h2 class="a" style="--i:0">What We Build First</h2>
+<p class="a lede" style="--i:1;margin-top:-26px;font-size:30px">MoSCoW for the pilot</p>
+<div class="row" style="flex:1">
+  <div class="glass mos a" style="--i:2;border-color:rgba(255,106,43,.5)"><p class="cap" style="color:var(--acc)">Must</p><ul><li>Engine for NVIDIA and AMD racks</li><li>GPU count and PUE report for one real site</li><li>UAE heat and water rules</li></ul></div>
+  <div class="glass mos a" style="--i:3"><p class="cap" style="color:var(--fg)">Should</p><ul><li>Heat-driven chiller sizing</li><li>Water balance per site</li><li>Free “can this hall take Rubin?” check</li></ul></div>
+  <div class="glass mos a" style="--i:4"><p class="cap" style="color:var(--cool)">Could</p><ul><li>Drying wheel that harvests water</li><li>Microfluidics option for 2028 chips</li><li>Live calculator for clients</li></ul></div>
+  <div class="glass mos a" style="--i:5"><p class="cap">Won't, for now</p><ul style="color:var(--mut)"><li>Sell or install hardware</li><li>Run live sites</li><li>Thermoelectric cooling (dropped)</li></ul></div>
+</div>
 </section>
 <section class="slide" data-notes="This is where our original idea from the term lives: drying Gulf air. Be honest on stage: at Abu Dhabi's tariff of AED 7.84 per cubic metre the harvested water is only worth about 135 thousand dollars a year. We do not sell it as revenue. We sell it as the reason a water-stressed site gets its permit, and it covers about 65 percent of the closed loop's own make-up water. The chiller value is real money: 8.7 million dollars a year.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">09 / 14</span>
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">10 / 15</span>
 <h2 class="a" style="--i:0">Waste Heat</h2>
 <div class="gx a" style="--i:1" id="g2"></div>
-<p class="src">Hanikel et al. 2019 (MOF water harvesting); Johnson Controls. Wheel yield is a stretch value.</p>
+<p class="src">Hanikel et al. 2019 (MOF water harvesting) · Johnson Controls. Wheel yield is a stretch value.</p>
 </section>
 <section class="slide" data-notes="The cost per GPU-hour is dominated by the GPU itself: 1.57 dollars of depreciation. Electricity is only 18 to 23 cents. That is why cooling as a cost-cutter is weak and cooling as a capacity-maker is strong. Drag the price live if the jury asks: below about 2.10 dollars a GPU-hour both sites lose money, and we say so. If the client keeps the same GPU count, the saving is still about 10.4 million dollars a year.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">10 / 14</span>
-<h2 class="a" style="--i:0">Unit Economics</h2>
-<p class="a lede" style="--i:1;margin-top:-26px"><span id="mHead" style="color:var(--acc)">+$73.5M</span> a year on a <span id="mMW2">100</span> MW site</p>
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">11 / 15</span>
+<h2 class="a" style="--i:0">Live Money Model</h2>
+<p class="a lede" style="--i:1;margin-top:-26px">Drag the price and the grid size<span id="mHead" style="display:none"></span><span id="mMW2" style="display:none"></span></p>
 <div class="row" style="flex:1;gap:56px">
   <div class="a" style="--i:2;flex:1.3;display:flex;flex-direction:column;gap:22px">
     <table id="money-t">
@@ -267,7 +315,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 </div>
 </section>
 <section class="slide" data-notes="One 100 MW client pays 2.5 million dollars up front plus about 2.7 million a year and gains about 73.5 million a year. Fees are under 4 percent of the value. The performance share starts two years after signing, when the site goes live, which is why year 2 revenue looks flat. 1,000 MW by year 3 is one fifth of the Abu Dhabi campus alone. Team grows from 8 to 45 people. Live sites get light-touch audits as a door-opener.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">11 / 14</span>
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">12 / 15</span>
 <h2 class="a" style="--i:0">Business Model</h2>
 <div class="row">
   <div class="glass card a" style="--i:2"><p class="cap">Design fee</p><p class="big2">$25k<small>/MW</small></p></div>
@@ -286,21 +334,23 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
   </div>
 </div>
 </section>
-<section class="slide" data-notes="Engineering firms design halls well, but to the chip on sale the day the drawings start. Equipment makers like Vertiv and Schneider design to sell their own kit. NVIDIA publishes reference designs, but they are generic and not tuned to a 45 degree, water-poor site. We are vendor-neutral, we design for the chip after next, and we are paid on the margin we add, so our incentive is the client's.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">12 / 14</span>
+<section class="slide" data-notes="How we judged ourselves: four questions a buyer would ask, answered from public sources. A question mark means we could not find it. The honest part: NVIDIA's Omniverse blueprint already lets builders test power and cooling long before construction starts, and Vertiv and Schneider publish reference designs for it. So designing early is not our edge. Our edge has to be the other three: we do not sell any vendor's equipment, we are paid on the gain, and we tune for 45 degree, water-poor sites. Our own row is our plan, not yet proven. Risk 2 on the earlier slide is the test.">
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">13 / 15</span>
 <h2 class="a" style="--i:0">Competition</h2>
-<div class="quad a" style="--i:2">
-  <div class="qhi"></div>
-  <span class="ql" style="left:50%;bottom:-50px;transform:translateX(-50%)">designs for today's chip &nbsp;→&nbsp; for the next chip</span>
-  <span class="ql" style="left:-60px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)">paid per sale &nbsp;→&nbsp; paid on results</span>
-  <div class="qd a" style="--i:3;left:14%;top:70%"><i></i>Design consultancies</div>
-  <div class="qd a" style="--i:4;left:24%;top:85%"><i></i>Vertiv, Schneider</div>
-  <div class="qd a" style="--i:5;left:56%;top:77%"><i></i>NVIDIA reference designs</div>
-  <div class="qd us a" style="--i:6;left:68%;top:22%"><i></i>CoolStack</div>
-</div>
+<p class="a lede" style="--i:1;margin-top:-26px;font-size:30px">Four questions a buyer asks. Answers from public sources.</p>
+<table class="a ct wrap" style="--i:2;font-size:27px">
+<tr><th style="width:30%">Who</th><th>Designs before construction</th><th>Not selling own equipment</th><th>Paid on the gain</th><th>Tuned for 45 °C, low water</th></tr>
+<tr><td>NVIDIA Omniverse blueprint</td><td class="yes">Yes</td><td class="nox">No, NVIDIA stack</td><td class="nox">No</td><td class="unk">?</td></tr>
+<tr><td>Vertiv, Schneider reference designs</td><td class="yes">Yes</td><td class="nox">No, own kit</td><td class="nox">No</td><td class="unk">?</td></tr>
+<tr><td>Engineering design firms</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="nox">No, flat fee</td><td class="unk">?</td></tr>
+<tr><td>Phaidra (AI cooling control)</td><td class="nox">No, live sites</td><td class="yes">Yes</td><td class="unk">?</td><td class="unk">?</td></tr>
+<tr class="hi"><td>CoolStack (our plan)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes, 3 %</td><td class="yes">Yes</td></tr>
+</table>
+<p class="a" style="--i:3;font-size:28px;color:var(--fg)">Designing early is not our edge. NVIDIA already simulates <span style="color:var(--mut)">“power, cooling and networking long before construction starts”</span>. Our edge is the last three columns.</p>
+<p class="src">NVIDIA blog, 18 Mar 2025 (Omniverse blueprint) · Phaidra blog, 16 Mar 2026 · ? = not found. Our row is a plan, tested by risk 2.</p>
 </section>
 <section class="slide" data-notes="Stargate UAE, the 1 GW cluster announced in May 2025 with OpenAI, Oracle, NVIDIA, Cisco and SoftBank, sits inside the 5 GW UAE-US AI campus in Abu Dhabi. Its first 200 MW is commissioning this month. Every phase still to be designed is a CoolStack customer. The peak tariff falls exactly in the hottest hours, which is when our heat-driven chillers earn their keep. Buyers: Khazna and campus developers, hyperscale tenants, sovereign AI halls, and district-cooling operators like Empower and Tabreed for our surplus chilled water.">
-<span class="brand"><i></i>COOLSTACK</span><span class="pn">13 / 14</span>
+<span class="brand"><i></i>COOLSTACK</span><span class="pn">14 / 15</span>
 <h2 class="a" style="--i:0">Why the UAE</h2>
 <div class="row" style="flex:1">
   <div class="glass card a" style="--i:2;justify-content:flex-end"><p class="big"><span class="count" data-to="5" data-dec="0" data-pre="" data-suf=" GW">5 GW</span></p><p class="sm">AI campus planned in Abu Dhabi</p></div>
@@ -309,31 +359,32 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
   <div class="glass card a" style="--i:5;justify-content:flex-end"><p class="big" style="color:var(--cool)">80%</p><p class="sm">of Khazna's cooling water is drinking water</p></div>
 </div>
 <div class="row a" style="--i:6;gap:14px;align-items:center;flex-wrap:wrap"><span class="cap" style="margin-right:14px">Buyers</span><span class="chip">Khazna</span><span class="chip">G42</span><span class="chip">OpenAI</span><span class="chip">Oracle</span><span class="chip">Empower</span><span class="chip">Tabreed</span></div>
-<p class="src">The National, Khaleej Times (Dec 2026); Khazna ESG report 2025; ADDC tariffs 2025.</p>
+<p class="src">The National, Khaleej Times (Dec 2026) · Khazna ESG report 2025 · ADDC tariffs 2025</p>
 </section>
-<section class="slide cover" data-notes="Our ask is one design pilot on a 100 MW phase. We show the 26 percent gain on paper before construction starts. Jensen is right that revenue is limited by power, and that is why the building has to be designed for his roadmap, not for the chip on sale today. Thank you.">
+<section class="slide cover" data-notes="Our ask is one design pilot on a 100 MW phase. We show the gain on paper before construction starts. Jensen is right that revenue is limited by power, and that is why the building has to be designed for his roadmap, not for the chip on sale today. Thank you.">
 <div class="photo" style="background-image:url(img/wide_dgx.jpg);opacity:.14"></div>
 <div style="position:relative;display:flex;flex-direction:column;gap:46px;justify-content:center;height:100%">
   <h1 class="a" style="--i:1;font-size:180px">Our <em>Ask</em></h1>
   <p class="a lede" style="--i:2;font-size:50px;color:var(--fg)">One design pilot on a 100 MW phase.</p>
-  <p class="a lede" style="--i:2">We show the +26% on paper before construction starts.</p>
+  <p class="a lede" style="--i:2">We show the gain on paper before construction starts.</p>
   <p class="a gro" style="--i:3;font-size:48px;font-weight:700">Thank you.</p>
 </div>
 </section>
 </div>
 <div id="prog"></div><div id="notes"></div><div id="hint">← → move · N notes · F fullscreen</div>
 <script>
+const PRINT=location.search.includes('print');if(PRINT)document.body.classList.add('print');
 const S=[...document.querySelectorAll('.slide')],stage=document.getElementById('stage'),notes=document.getElementById('notes');
 let cur=0;
 function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${k})`}
 addEventListener('resize',fit);fit();
-function count(el){const to=+el.dataset.to,d=+el.dataset.dec,p=el.dataset.pre,s=el.dataset.suf,t0=performance.now();
+function count(el){const to=+el.dataset.to,d=+el.dataset.dec,p=el.dataset.pre,s=el.dataset.suf,t0=performance.now();if(PRINT){el.textContent=p+to.toFixed(d)+s;return}
   const f=t=>{const x=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-x,3);el.textContent=p+(to*e).toFixed(d)+s;if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function go(n){n=Math.max(0,Math.min(S.length-1,n));S[cur].classList.remove('on');cur=n;const s=S[n];
   void s.offsetWidth;s.classList.add('on');history.replaceState(null,'','#'+(n+1));
   document.getElementById('prog').style.width=((n+1)/S.length*100)+'%';
   notes.innerHTML='<b>Slide '+(n+1)+'</b> · '+(s.dataset.notes||'');
-  s.querySelectorAll('.count').forEach(el=>setTimeout(()=>count(el),700));
+  s.querySelectorAll('.count').forEach(el=>PRINT?count(el):setTimeout(()=>count(el),700));
   if(s.querySelector('#dots'))dots();}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
@@ -343,9 +394,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
 stage.addEventListener('click',e=>{if(e.target.closest('input'))return;go(cur+(e.clientX>innerWidth/3?1:-1))});
 let dotT=0;function dots(){const c=document.getElementById('dots'),x=c.getContext('2d'),cols=29,B=368,C=464,r=5.4,gx=c.width/cols;const id=++dotT,t0=performance.now();
-  const f=t=>{if(id!==dotT)return;x.clearRect(0,0,c.width,c.height);const k=Math.min(1,(t-t0)/2200),n=Math.floor(k*C);
+  const f=t=>{if(id!==dotT)return;x.clearRect(0,0,c.width,c.height);const k=PRINT?1:Math.min(1,(t-t0)/2200),n=Math.floor(k*C);
     for(let i=0;i<n;i++){const cx=(i%cols)*gx+gx/2,cy=Math.floor(i/cols)*gx+gx/2;if(i>=B){x.shadowColor='#FF6A2B';x.shadowBlur=10}else x.shadowBlur=0;x.fillStyle=i<B?'#4A5361':'#FF6A2B';x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
-    if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+    if(k<1)requestAnimationFrame(f)};PRINT?f(performance.now()):requestAnimationFrame(f)}
 function graph(id,N,E,H){const g=document.getElementById(id);g.style.height=H+'px';const P={};
   N.forEach(n=>{P[n.id]=n;const d=document.createElement('div');d.className='gn '+(n.k||'');d.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;--d:${n.d};`;
     d.innerHTML=`<span class="t" style="${n.ts||''}">${n.t}</span>`+(n.u?`<span class="u">${n.u}</span>`:'');g.appendChild(d)});
@@ -362,7 +413,7 @@ graph('g1',[
  {id:'whl',x:730,y:380,w:280,h:104,t:'Drying wheel',u:'water from the air',d:900},
  {id:'pue',x:1090,y:0,w:250,h:104,t:'PUE 1.15',u:'from 1.45',k:'res',d:1300},
  {id:'wat',x:1090,y:380,w:250,h:104,t:'Water −96%',k:'res',d:1300},
- {id:'out',x:1420,y:90,w:244,h:440,t:'46,377 GPUs',u:'+26% on the same grid<br><br><b style="font:700 40px Space Grotesk;color:#fff">+$73.5M</b><br>a year',k:'hero',ts:'font-size:44px',d:1700}],
+ {id:'out',x:1420,y:90,w:244,h:440,t:'More GPUs',u:'on the same grid, every year the site runs',k:'hero',ts:'font-size:52px',d:1700}],
  [['chip','liq',250],['liq','chl',650],['liq','whl',650],['uae','chl',650],['uae','whl',650],
   ['liq','pue',1050],['chl','pue',1050],['whl','wat',1050],['pue','out',1450,1,.12],['grid','out',1450,1,.97]],624);
 graph('g2',[
